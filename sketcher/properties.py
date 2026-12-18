@@ -104,6 +104,17 @@ class SketcherSettings(bpy.types.PropertyGroup):
                     "seconda passata sul contorno dei volumi. Zero: nessuna",
         default=0.0, min=0.0, max=60.0, precision=1,
     )
+    bow: FloatProperty(
+        name="Incurvatura",
+        description="Leggera curvatura delle linee troppo dritte (pixel)",
+        default=1.4, min=0.0, max=6.0, precision=2,
+    )
+    double_near: BoolProperty(
+        name="Raddoppia le vicine",
+        description="Le linee piu' vicine alla camera vengono ripassate una "
+                    "seconda volta, leggermente spostate",
+        default=True,
+    )
     double_stroke: BoolProperty(
         name="Tratto doppio",
         description="La matita ripassa gli stessi spigoli della china, spostata "
@@ -115,11 +126,22 @@ class SketcherSettings(bpy.types.PropertyGroup):
         description="Prolunga gli spigoli oltre i vertici con una linea tenue. "
                     "Su scene con arredi e vegetazione conviene limitarle ai volumi "
                     "dell'edificio con il campo Solo collezione",
-        default=False,
+        default=True,
     )
     construction_length: FloatProperty(
         name="Prolungamento", description="Lunghezza del prolungamento (pixel)",
-        default=30.0, min=0.0, max=400.0, precision=0,
+        default=90.0, min=0.0, max=600.0, precision=0,
+    )
+    construction_density: FloatProperty(
+        name="Densita'",
+        description="Quante linee di costruzione tenere. Dove si addensano ne "
+                    "restano poche, le piu' lunghe",
+        default=0.5, min=0.05, max=1.0, precision=2,
+    )
+    construction_min_length: FloatProperty(
+        name="Lunghezza minima",
+        description="Solo gli spigoli piu' lunghi di cosi' (pixel) vengono prolungati",
+        default=140.0, min=10.0, max=1000.0, precision=0,
     )
     construction_collection: PointerProperty(
         name="Solo collezione",
@@ -160,8 +182,10 @@ class SketcherSettings(bpy.types.PropertyGroup):
         name="Intensita' matita", default=0.8, min=0.0, max=1.0,
     )
     hatch_wobble: FloatProperty(
-        name="Ondulazione", description="Irregolarita' dei tratti del tratteggio",
-        default=0.12, min=0.0, max=3.0, precision=2,
+        name="Irregolarita'",
+        description="Variazione di spaziatura, direzione e spessore dei tratti del "
+                    "tratteggio. Zero: linee parallele e uniformi",
+        default=1.0, min=0.0, max=3.0, precision=2,
     )
     ambient: FloatProperty(
         name="Luce ambiente", description="Intensita' del mondo: schiarisce le ombre",

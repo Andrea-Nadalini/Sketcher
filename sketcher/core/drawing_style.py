@@ -11,8 +11,9 @@ override (segue luci e ombre) e carta con grana nel compositor.
 import math
 
 import bpy
+from mathutils import Vector
 
-from . import paper
+from . import construction, paper
 
 MAT_NAME = "Sketcher_Drawing_Override"
 WORLD_NAME = "Sketcher_Drawing_World"
@@ -20,7 +21,8 @@ LS_INK = "Sketcher_Drawing_Ink"
 LS_PENCIL = "Sketcher_Drawing_Pencil"
 LS_CONSTR = "Sketcher_Drawing_Construction"
 LS_OVER = "Sketcher_Drawing_Overshoot"
-OWN_LINESETS = (LS_INK, LS_PENCIL, LS_CONSTR, LS_OVER)
+LS_DOUBLE = "Sketcher_Drawing_Double"
+OWN_LINESETS = (LS_INK, LS_PENCIL, LS_CONSTR, LS_OVER, LS_DOUBLE)
 
 
 # ---------------------------------------------------------------------------
@@ -48,20 +50,31 @@ def _stripe(nt, win, lum, *, angle, density, aspect, w_from, w_to, wobble, eps, 
     sep.location = (x0 + 200, y0)
     L.new(mapping.outputs["Vector"], sep.inputs["Vector"])
 
-    # Ondulazione lenta: la linea non e' perfettamente dritta.
-    wob_noise = N.new("ShaderNodeTexNoise")
-    wob_noise.location = (x0, y0 - 220)
-    wob_noise.inputs["Scale"].default_value = 5.0
-    wob_noise.inputs["Detail"].default_value = 1.0
-    L.new(win, wob_noise.inputs["Vector"])
+    # Irregolarita': la coordinata del tratteggio viene deformata da due
+    # rumori, uno lento (spaziatura e direzione cambiano a larga scala, i tratti
+    # non sono tutti paralleli) e uno medio (variazioni locali). La deformazione
+    # e' proporzionale alla densita' perche' il rumore agisce sulla pendenza.
+    def noise_term(scale, amp, ny):
+        nz = N.new("ShaderNodeTexNoise")
+        nz.location = (x0, ny)
+        nz.inputs["Scale"].default_value = scale
+        nz.inputs["Detail"].default_value = 1.0
+        L.new(win, nz.inputs["Vector"])
+        m = N.new("ShaderNodeMath")
+        m.operation = "MULTIPLY_ADD"          # (fac - 0.5) * amp
+        m.location = (x0 + 200, ny)
+        L.new(nz.outputs["Fac"], m.inputs[0])
+        m.inputs[1].default_value = amp
+        m.inputs[2].default_value = -0.5 * amp
+        return m.outputs["Value"]
 
+    low = noise_term(3.0, 0.25 * density * wobble / 3.0, y0 - 220)
+    mid = noise_term(13.0, 0.07 * density * wobble / 13.0, y0 - 420)
     wob = N.new("ShaderNodeMath")
-    wob.operation = "MULTIPLY_ADD"
-    wob.location = (x0 + 200, y0 - 220)
-    # (noise - 0.5) * wobble  ==  noise*wobble - 0.5*wobble
-    L.new(wob_noise.outputs["Fac"], wob.inputs[0])
-    wob.inputs[1].default_value = wobble
-    wob.inputs[2].default_value = -0.5 * wobble
+    wob.operation = "ADD"
+    wob.location = (x0 + 400, y0 - 320)
+    L.new(low, wob.inputs[0])
+    L.new(mid, wob.inputs[1])
 
     mul = N.new("ShaderNodeMath")
     mul.operation = "MULTIPLY"
@@ -80,20 +93,41 @@ def _stripe(nt, win, lum, *, angle, density, aspect, w_from, w_to, wobble, eps, 
     fract.location = (x0 + 800, y0)
     L.new(add.outputs["Value"], fract.inputs[0])
 
+    # Ogni tratto ha il suo spessore: numero casuale per indice di tratto.
+    idx = N.new("ShaderNodeMath")
+    idx.operation = "FLOOR"
+    idx.location = (x0 + 800, y0 - 450)
+    L.new(add.outputs["Value"], idx.inputs[0])
+    rnd = N.new("ShaderNodeTexWhiteNoise")
+    rnd.noise_dimensions = "1D"
+    rnd.location = (x0 + 1000, y0 - 450)
+    L.new(idx.outputs["Value"], rnd.inputs["W"])
+    var = min(1.0, wobble) * 0.35
+    wfac = N.new("ShaderNodeMapRange")
+    wfac.location = (x0 + 1200, y0 - 450)
+    L.new(rnd.outputs["Value"], wfac.inputs["Value"])
+    wfac.inputs["To Min"].default_value = 1.0 - var
+    wfac.inputs["To Max"].default_value = 1.0 + var
+
     # Larghezza della linea in funzione della luminosita'.
-    width = N.new("ShaderNodeMapRange")
-    width.location = (x0 + 400, y0 - 300)
-    width.clamp = True
-    L.new(lum, width.inputs["Value"])
-    width.inputs["From Min"].default_value = w_from
-    width.inputs["From Max"].default_value = w_to
-    width.inputs["To Min"].default_value = 0.0
-    width.inputs["To Max"].default_value = 0.55
+    width0 = N.new("ShaderNodeMapRange")
+    width0.location = (x0 + 400, y0 - 300)
+    width0.clamp = True
+    L.new(lum, width0.inputs["Value"])
+    width0.inputs["From Min"].default_value = w_from
+    width0.inputs["From Max"].default_value = w_to
+    width0.inputs["To Min"].default_value = 0.0
+    width0.inputs["To Max"].default_value = 0.55
+    width = N.new("ShaderNodeMath")
+    width.operation = "MULTIPLY"
+    width.location = (x0 + 1400, y0 - 300)
+    L.new(width0.outputs["Result"], width.inputs[0])
+    L.new(wfac.outputs["Result"], width.inputs[1])
 
     wmin = N.new("ShaderNodeMath")
     wmin.operation = "SUBTRACT"
-    wmin.location = (x0 + 600, y0 - 300)
-    L.new(width.outputs["Result"], wmin.inputs[0])
+    wmin.location = (x0 + 1600, y0 - 300)
+    L.new(width.outputs["Value"], wmin.inputs[0])
     wmin.inputs[1].default_value = eps
 
     # fract < larghezza -> 1, con bordo morbido di ampiezza eps (antialias).
@@ -293,6 +327,42 @@ def _tremor(ls, amplitude, scale, sampling=8.0):
     sn.use_pure_random = False
 
 
+def _bow(ls, amplitude, scale, k):
+    """Leggera incurvatura delle linee troppo dritte: spostamento laterale a
+    bassa frequenza, che varia da una linea all'altra."""
+    if amplitude <= 0.0:
+        return
+    smp = ls.geometry_modifiers.new(type="SAMPLING", name="Campionamento arco")
+    smp.sampling = 25.0 * k
+    sn = ls.geometry_modifiers.new(type="SPATIAL_NOISE", name="Incurvatura")
+    sn.amplitude = amplitude
+    sn.scale = scale
+    sn.octaves = 1
+    sn.smooth = True
+    sn.use_pure_random = False
+
+
+def _camera_distances(scene):
+    """Distanze (vicino, lontano) dalla camera degli oggetti della scena, per
+    limitare il raddoppio alle linee piu' vicine."""
+    cam = scene.camera
+    ds = []
+    if cam is not None:
+        for o in scene.objects:
+            if o.type != "MESH" or o.hide_render:
+                continue
+            ctr = o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8.0)
+            ds.append((ctr - cam.matrix_world.translation).length)
+    if not ds:
+        return 5.0, 20.0
+    ds.sort()
+    lo = ds[int(0.15 * (len(ds) - 1))]
+    hi = ds[int(0.70 * (len(ds) - 1))]
+    if hi - lo < 1e-3:
+        lo, hi = lo * 0.8, hi * 1.2 + 0.1
+    return lo, hi
+
+
 def _distance_fade(ls, s):
     if not s.fade_with_distance:
         return
@@ -342,22 +412,6 @@ def build_freestyle(scene, view_layer, s):
     for other in fs.linesets:
         other.show_render = False
 
-    # Costruzione: si disegna per prima, resta sotto.
-    if s.use_construction:
-        ls = _linestyle(LS_CONSTR + "_Style")
-        ls.color = s.construction_color
-        ls.thickness = 0.6 * k
-        ls.alpha = 0.55
-        _tip_and_stretch(ls, k, tip=30.0, stretch=s.construction_length)
-        _distance_fade(ls, s)
-        # Solo il contorno esterno dei volumi: i dettagli interni (pomelli,
-        # maniglie) non devono generare linee di costruzione.
-        cl = _lineset(fs, LS_CONSTR, ls, crease=False, border=False, silhouette=False)
-        cl.select_external_contour = True
-        if s.construction_collection is not None:
-            cl.select_by_collection = True
-            cl.collection = s.construction_collection
-
     # Matita: linee sottili e grigie.
     ls = _linestyle(LS_PENCIL + "_Style")
     ls.color = s.pencil_color
@@ -378,6 +432,7 @@ def build_freestyle(scene, view_layer, s):
     else:
         # Regolare: la matita disegna solo i dettagli (bordi tra materiali e
         # spigoli marcati), mai le linee gia' tracciate dalla china.
+        _bow(ls, s.bow * 0.8 * k, 240.0 * k, k)
         _tremor(ls, amplitude=s.tremor * k, scale=26.0 * k, sampling=8.0 * k)
         _distance_fade(ls, s)
         pl = _lineset(fs, LS_PENCIL, ls, crease=False, border=False,
@@ -385,14 +440,15 @@ def build_freestyle(scene, view_layer, s):
         pl.select_edge_mark = True
 
     # China: contorni principali, scuri e continui.
-    def ink_style(name, seed):
+    def ink_style(name):
         ls = _linestyle(name)
         ls.color = s.ink_color
         ls.thickness = s.ink_thickness * k
         ls.alpha = 1.0
         return ls
 
-    def ink_finish(ls, seed):
+    def ink_finish(ls, seed, bow_scale, bow_mul=1.0):
+        _bow(ls, s.bow * bow_mul * k, bow_scale * k, k)
         _tremor(ls, amplitude=s.tremor * k, scale=26.0 * k, sampling=8.0 * k)
         if s.tremor > 0.0:
             # Pressione variabile solo nel look a mano libera.
@@ -403,18 +459,36 @@ def build_freestyle(scene, view_layer, s):
             n.use_asymmetric = False
         _distance_fade(ls, s)
 
-    # Passata base su tutti gli spigoli, senza prolungamento: il prolungamento
-    # sui tratti cortissimi (pomelli, maniglie) genera raggiere.
-    ls = ink_style(LS_INK + "_Style", 7)
-    ink_finish(ls, 7)
+    # Passata base su tutti gli spigoli. Niente prolungamento: sui tratti
+    # cortissimi (pomelli, maniglie) genera raggiere.
+    ls = ink_style(LS_INK + "_Style")
+    ink_finish(ls, 7, bow_scale=300.0)
     _lineset(fs, LS_INK, ls, crease=True, border=True, silhouette=True)
+
+    # Ripasso delle linee vicine alla camera: una seconda passata piu' sottile,
+    # spostata e con una curvatura diversa. Sfuma fino a sparire con la distanza.
+    if s.double_near:
+        d_lo, d_hi = _camera_distances(scene)
+        ls = ink_style(LS_DOUBLE + "_Style")
+        ls.thickness = s.ink_thickness * 0.65 * k
+        ls.alpha = 0.8
+        off = ls.geometry_modifiers.new(type="2D_OFFSET", name="Spostamento")
+        off.x = 1.6 * k
+        off.y = -1.1 * k
+        ink_finish(ls, 19, bow_scale=210.0, bow_mul=1.4)
+        am = ls.alpha_modifiers.new(type="DISTANCE_FROM_CAMERA", name="Solo vicine")
+        am.range_min = d_lo
+        am.range_max = d_hi
+        am.mapping = "LINEAR"
+        am.invert = True          # opaco vicino, trasparente lontano
+        _lineset(fs, LS_DOUBLE, ls, crease=True, border=True, silhouette=True)
 
     # Seconda passata con overshoot, solo sul contorno esterno dei volumi:
     # e' la ripassata che supera gli angoli, tipica del disegno a mano.
     if s.overshoot > 0.0:
-        ls = ink_style(LS_OVER + "_Style", 11)
+        ls = ink_style(LS_OVER + "_Style")
         _tip_and_stretch(ls, k, tip=6.0, stretch=s.overshoot)
-        ink_finish(ls, 11)
+        ink_finish(ls, 11, bow_scale=260.0)
         ol = _lineset(fs, LS_OVER, ls, crease=False, border=False, silhouette=False)
         ol.select_external_contour = True
 
@@ -459,5 +533,14 @@ def apply(scene, view_layer, s):
     scene.world = build_world(s)
     build_freestyle(scene, view_layer, s)
 
-    img = paper.make_image(scene, tuple(s.paper_color), s.paper_grain, s.paper_vignette)
+    lines = None
+    if s.use_construction:
+        k = res_x / 1920.0
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        ext = construction.build_extensions(scene, depsgraph, s, res_x, res_y)
+        lines = construction.rasterize(ext, res_x, res_y, width=1.5 * k,
+                                       alpha_start=0.9, alpha_end=0.15)
+    img = paper.make_image(scene, tuple(s.paper_color), s.paper_grain,
+                           s.paper_vignette, lines=lines,
+                           lines_color=tuple(s.construction_color))
     paper.build_compositor(scene, img)

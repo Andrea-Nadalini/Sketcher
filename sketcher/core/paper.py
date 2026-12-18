@@ -35,7 +35,7 @@ def _upsample(small, h, w):
     return top * (1 - fy) + bot * fy
 
 
-def make_image(scene, paper_color, grain, vignette):
+def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3, 0.3, 0.3)):
     """Crea (o ricrea) l'immagine di carta alla risoluzione del render."""
     w, h = _render_size(scene)
     rng = np.random.default_rng(11)
@@ -60,6 +60,14 @@ def make_image(scene, paper_color, grain, vignette):
     # Verso i bordi la carta schiarisce fino al bianco.
     rgb = rgb + (1.0 - rgb) * edge[:, :, None]
     rgb = np.clip(rgb, 0.0, 1.0)
+
+    if lines is not None:
+        # Linee di costruzione: moltiplicano la carta verso il colore matita,
+        # spezzate dalla grana per sembrare grafite.
+        gr = np.clip(0.75 + 0.5 * (fine * 0.5 + 0.5), 0.45, 1.0)
+        dark = np.clip(lines * gr, 0.0, 1.0)[:, :, None]
+        c = np.array(lines_color, dtype=np.float32)[None, None, :]
+        rgb = rgb * (1.0 - dark * (1.0 - c))
 
     px = np.ones((h, w, 4), dtype=np.float32)
     px[:, :, :3] = rgb
@@ -87,6 +95,19 @@ def _has_group_api(scene):
     return hasattr(scene, "compositing_node_group")
 
 
+def _set_menu(inputs, name, candidates):
+    """Imposta un socket di tipo menu provando piu' nomi (cambiano tra versioni)."""
+    sock = inputs.get(name)
+    if sock is None:
+        return
+    for c in candidates:
+        try:
+            sock.default_value = c
+            return
+        except (TypeError, ValueError):
+            continue
+
+
 def build_compositor(scene, image):
     """Render Layers x immagine carta. Ritorna True se riuscito."""
     if _has_group_api(scene):
@@ -101,6 +122,11 @@ def build_compositor(scene, image):
         img = nodes.new("CompositorNodeImage")
         img.image = image
         img.location = (-400, -300)
+        scale = nodes.new("CompositorNodeScale")
+        scale.location = (-250, -300)
+        _set_menu(scale.inputs, "Type", ("Render Size", "Scene Size"))
+        _set_menu(scale.inputs, "Frame Type", ("Stretch", "Fit"))
+        links.new(img.outputs["Image"], scale.inputs["Image"])
         mix = nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         mix.blend_type = "MULTIPLY"
@@ -109,7 +135,7 @@ def build_compositor(scene, image):
         out = nodes.new("NodeGroupOutput")
         out.location = (200, 0)
         links.new(rl.outputs["Image"], mix.inputs[6])
-        links.new(img.outputs["Image"], mix.inputs[7])
+        links.new(scale.outputs["Image"], mix.inputs[7])
         links.new(mix.outputs[2], out.inputs[0])
         scene.compositing_node_group = ng
         scene.render.use_compositing = True

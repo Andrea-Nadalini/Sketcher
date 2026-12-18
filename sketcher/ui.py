@@ -87,6 +87,8 @@ class SKETCHER_PT_drawing(bpy.types.Panel):
         box.prop(s, "pencil_thickness")
         box.prop(s, "pencil_color")
         box.prop(s, "tremor")
+        box.prop(s, "bow")
+        box.prop(s, "double_near")
         box.prop(s, "overshoot")
         box.prop(s, "double_stroke")
         box.prop(s, "crease_angle")
@@ -96,6 +98,8 @@ class SKETCHER_PT_drawing(bpy.types.Panel):
         sub = box.column()
         sub.active = s.use_construction
         sub.prop(s, "construction_length")
+        sub.prop(s, "construction_density")
+        sub.prop(s, "construction_min_length")
         sub.prop(s, "construction_collection")
         sub.prop(s, "construction_color")
 
