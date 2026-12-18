@@ -328,6 +328,7 @@ class SketcherSettings(bpy.types.PropertyGroup):
     )
 
     is_applied: BoolProperty(default=False, options={"HIDDEN"})
+    preview_active: BoolProperty(default=False, options={"HIDDEN"})
 
 
 def register():

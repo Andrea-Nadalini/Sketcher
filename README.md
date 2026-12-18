@@ -2,7 +2,7 @@
 
 Plugin per Blender che trasforma il viewport e i render in disegni architettonici: schizzo a pennarello, disegno a matita e china, render clay a linea pulita.
 
-> **Stato: in sviluppo (v0.4.0).** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), sono funzionanti. Mancano l'anteprima in tempo reale nel viewport, i preset salvabili e la release installabile (vedi roadmap).
+> **Stato: in sviluppo (v0.5.0).** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), sono funzionanti, con anteprima in tempo reale nel viewport. Mancano i preset salvabili e la release installabile (vedi roadmap).
 
 ## I tre stili
 
@@ -65,7 +65,7 @@ remove_scene()
 
 Il motore è unico, e ogni stile è un preset di parametri.
 
-1. **Linee.** Freestyle per i render; nel viewport un contorno in tempo reale (Freestyle non funziona dal vivo).
+1. **Linee.** Freestyle per i render; nel viewport un'anteprima in tempo reale, con le linee disegnate dalla GPU (Freestyle non funziona dal vivo).
 2. **Campiture e ombre.** Shader e compositor che lavorano su ID oggetto, normali, profondità e ombre.
 3. **Carta e finitura.** Post-processing con texture di carta, vignettatura e grana.
 
@@ -81,7 +81,8 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 2. In Blender: *Edit → Preferences → Get Extensions → Install from Disk* e scegli lo zip.
 3. Attiva **Sketcher** e apri la tab *Sketcher* nella sidebar del viewport.
 4. Scegli *Sketch*, *Drawing* o *Render*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
-5. Premi `F12`: le linee di Freestyle compaiono solo nel render finale, non nel viewport.
+5. **Anteprima viewport** accende la vista in tempo reale: il viewport passa in modalità Rendered, con tinte, ombre e linee dello stile scelto. Cambiando stile o parametri si aggiorna da sola. Premi di nuovo il pulsante per spegnerla.
+6. Premi `F12` per il render completo: carta, tratteggio, campitura a pennellate e linee di costruzione compaiono solo lì.
 
 ## Roadmap
 
@@ -89,7 +90,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
 - [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio per superficie, carta con grana.
 - [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura minima a pennellate di pennarello ad alcol sulle sole ombre profonde, render di esempio nel README.
-- [ ] **Fase 4.** Anteprima in tempo reale nel viewport.
+- [x] **Fase 4.** Anteprima in tempo reale nel viewport: tinte e ombre in EEVEE, linee disegnate dalla GPU con occlusione.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
 - [ ] **Fase 6.** Release 1.0 con zip installabile.
 
@@ -110,9 +111,17 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - **Carta:** immagine con grana e bordi chiari, generata alla risoluzione del render e moltiplicata nel compositor.
 - **Vetro e materiali:** il materiale di override rende opaco ogni oggetto, quindi i vetri non sono ancora trasparenti come nei riferimenti.
 
+## Note sull'anteprima viewport
+
+- **Cosa mostra:** una versione semplificata del render finale. Le tinte e le ombre sono quelle vere della scena (materiale di override in EEVEE). Le linee sono spigoli vivi, bordi e contorni ricavati in Python dalle mesh e disegnati dalla GPU, con gli stessi colori e spessori dello stile. Nello Sketch le linee sporgono e hanno un lieve cedimento, nel Drawing una sporgenza minima. Lo Sketch mostra le ombre profonde come grigio piatto, senza pennellate.
+- **Cosa non mostra:** carta, grana, tratteggio, pennellate, linee di costruzione, ripasso delle linee e sfumatura con la distanza. Compaiono nel render finale.
+- **Occlusione:** le linee dietro le facce non si vedono. Sketcher scrive da sé la profondità delle mesh prima di disegnare le linee, perché il depth buffer del viewport non è affidabile con tutti i motori.
+- **Scena modificata:** l'anteprima usa lo stesso backup di *Applica stile*. Spegnerla o premere *Ripristina* rimette materiale, mondo e gestione colore com'erano, e ridà al viewport modalità di shading e overlay.
+- **Render durante l'anteprima:** `F12` userebbe il materiale di anteprima. Spegni l'anteprima o premi *Applica stile* prima di renderizzare.
+- **Scene pesanti:** gli spigoli si ricalcolano solo quando cambia la geometria (non per sole trasformazioni). Sopra circa 2,5 milioni di spigoli l'anteprima smette di disegnare le linee.
+
 ## Limiti noti
 
-- L'anteprima nel viewport sarà una versione semplificata del render finale.
 - Le linee di costruzione del Drawing non esistono in Freestyle e vanno calcolate a parte.
 
 ## Licenza
