@@ -145,8 +145,8 @@ def build_scene():
     _box("Sbalzo", (1.4, -0.4, 4.35), (13.0, 6.2, 2.6), concrete, arch)
     _box("Copertura", (1.4, -0.4, 5.7), (13.8, 7.0, 0.18), concrete, arch)
     _box("Vano_finestra", (3.2, -3.52, 4.3), (5.4, 0.06, 1.7), glass, arch)
-    for i in range(46):
-        _box(f"Doga{i}", (-4.8 + i * 0.29, -3.62, 4.35), (0.09, 0.14, 2.45), wood, arch)
+    for i in range(24):
+        _box(f"Doga{i}", (-4.8 + i * 0.55, -3.62, 4.35), (0.14, 0.16, 2.45), wood, arch)
 
     # Volume basso a destra con portone
     _box("Garage", (9.2, 0.6, 1.4), (4.6, 4.6, 2.8), concrete, arch)

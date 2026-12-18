@@ -131,7 +131,7 @@ def _build_freestyle(scene, view_layer, s):
         mod.range_max = s.fade_far
         mod.value_min = 1.0
         mod.value_max = s.fade_min_factor
-        mod.blend = "MIX"
+        mod.blend = "MULTIPLY"   # fattore sullo spessore base (con MIX lo sostituiva)
 
     lineset.linestyle = ls
     return lineset

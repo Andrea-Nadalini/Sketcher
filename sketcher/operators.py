@@ -1,6 +1,6 @@
 import bpy
 
-from .core import backup, drawing_style, render_style
+from .core import backup, drawing_style, render_style, sketch_style
 
 
 class SKETCHER_OT_apply(bpy.types.Operator):
@@ -13,10 +13,6 @@ class SKETCHER_OT_apply(bpy.types.Operator):
         scene = context.scene
         s = scene.sketcher
 
-        if s.style not in ("RENDER", "DRAWING"):
-            self.report({"WARNING"}, f"Lo stile {s.style.title()} non e' ancora implementato")
-            return {"CANCELLED"}
-
         view_layer = context.view_layer
         # Si riparte sempre dalla scena originale, cosi' gli stili si
         # alternano senza lasciare residui (carta, lineset, override).
@@ -24,8 +20,10 @@ class SKETCHER_OT_apply(bpy.types.Operator):
         backup.save(scene, view_layer)
         if s.style == "RENDER":
             render_style.apply(scene, view_layer, s)
-        else:
+        elif s.style == "DRAWING":
             drawing_style.apply(scene, view_layer, s)
+        else:
+            sketch_style.apply(scene, view_layer, s)
         s.is_applied = True
         self.report({"INFO"}, f"Stile {s.style.title()} applicato")
         return {"FINISHED"}

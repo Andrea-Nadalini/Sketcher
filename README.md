@@ -2,7 +2,7 @@
 
 Plugin per Blender che trasforma il viewport e i render in disegni architettonici: schizzo a pennarello, disegno a matita e china, render clay a linea pulita.
 
-> **Stato: in sviluppo (v0.3.0).** Gli stili **Render** (due varianti) e **Drawing** sono funzionanti. **Sketch** arriva nelle fasi indicate nella roadmap.
+> **Stato: in sviluppo (v0.4.0).** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), sono funzionanti. Mancano l'anteprima in tempo reale nel viewport, i preset salvabili e la release installabile (vedi roadmap).
 
 ## I tre stili
 
@@ -18,10 +18,9 @@ Disegno a mano libera con pennarello a punta grossa e fineliner, con poche linee
 - Alberi e persone ridotti a sagome o macchie.
 - Bianco e nero, con al massimo un accento di colore tenue.
 
-<!-- TODO: quando lo stile Sketch e' completo, renderizzare la scena di esempio
-     (examples/example_scene.py, argomento "sketch") e inserire qui
-     ![Esempio di stile Sketch](docs/images/example_sketch.png) -->
-*Render di esempio in arrivo con la Fase 3.*
+![Esempio di stile Sketch](docs/images/example_sketch.png)
+
+*Stile Sketch sulla scena di esempio.*
 
 ### Drawing
 
@@ -81,7 +80,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 1. Comprimi la cartella `sketcher/` in un file `.zip`.
 2. In Blender: *Edit → Preferences → Get Extensions → Install from Disk* e scegli lo zip.
 3. Attiva **Sketcher** e apri la tab *Sketcher* nella sidebar del viewport.
-4. Scegli *Render* o *Drawing*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
+4. Scegli *Sketch*, *Drawing* o *Render*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
 5. Premi `F12`: le linee di Freestyle compaiono solo nel render finale, non nel viewport.
 
 ## Roadmap
@@ -89,10 +88,17 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - [x] **Fase 0.** Struttura del repository, manifest, pannello con selettore di stile.
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
 - [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio irregolare, carta con grana.
-- [ ] **Fase 3.** Stile Sketch: linee a mano libera, campiture di pennarello, vegetazione a sagome. Al termine: render di esempio della stessa scena, nel README.
+- [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura grigia a bordo irregolare, tratteggio rado, render di esempio nel README.
 - [ ] **Fase 4.** Anteprima in tempo reale nel viewport.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
 - [ ] **Fase 6.** Release 1.0 con zip installabile.
+
+## Note sullo stile Sketch
+
+- **Linee:** pennarello a punta piatta, con lo spessore che cambia a seconda dell'inclinazione e lungo il tratto. Le linee superano gli angoli dei volumi (`Overshoot`), hanno tremolio e incurvatura, e il contorno esterno dei volumi è ripassato una seconda volta, spostato (`Ripasso`) e più spesso (`Contorno marcato`). I tratti più corti della `Soglia dettagli` vengono eliminati, per lasciare poche linee.
+- **Ombre:** campitura grigia con il bordo che segue una linea irregolare e con striature quasi verticali, più una seconda mano più scura nelle ombre profonde. Nelle ombre più scure si aggiunge un tratteggio diagonale rado.
+- **Limite:** i dettagli ripetuti (doghe, montanti) restano linee singole, non vengono semplificati a gruppi. Con molti elementi ravvicinati il disegno si infittisce.
+- **Alberi e persone:** non vengono ridotti a sagome o macchie: restano i volumi della scena, con contorno e campitura.
 
 ## Note sullo stile Drawing
 

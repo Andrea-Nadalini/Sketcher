@@ -1,9 +1,9 @@
 """Preset di parametri.
 
-SKETCH_SEED conserva il look a mano libera sviluppato nella Fase 2 (tremolio,
-tratto doppio, overshoot, tratteggio irregolare). Non e' ancora collegato a uno
-stile: sara' il punto di partenza dello stile Sketch (Fase 3), che andra'
-comunque ridisegnato con pennarello a punta grossa e campiture grigie.
+SKETCH_SEED conserva il look a mano libera della prima versione del Drawing
+(tremolio, tratto doppio, overshoot, tratteggio irregolare). Lo stile Sketch
+vero e proprio ha ora parametri propri (`sk_*`) e non lo usa: resta come
+riferimento storico e come preset per chi vuole quel look nel Drawing.
 """
 
 SKETCH_SEED = {

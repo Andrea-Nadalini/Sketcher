@@ -29,7 +29,8 @@ OWN_LINESETS = (LS_INK, LS_PENCIL, LS_CONSTR, LS_OVER, LS_DOUBLE)
 # Materiale con tratteggio
 # ---------------------------------------------------------------------------
 
-def _stripe(nt, win, lum, *, angle, density, aspect, w_from, w_to, wobble, eps, x):
+def _stripe(nt, win, lum, *, angle, density, aspect, w_from, w_to, wobble, eps, x,
+            max_w=0.55):
     """Costruisce un set di strisce parallele. Ritorna il socket 0..1.
 
     win: socket delle coordinate Window; lum: socket della luminosita'.
@@ -117,7 +118,7 @@ def _stripe(nt, win, lum, *, angle, density, aspect, w_from, w_to, wobble, eps, 
     width0.inputs["From Min"].default_value = w_from
     width0.inputs["From Max"].default_value = w_to
     width0.inputs["To Min"].default_value = 0.0
-    width0.inputs["To Max"].default_value = 0.55
+    width0.inputs["To Max"].default_value = max_w
     width = N.new("ShaderNodeMath")
     width.operation = "MULTIPLY"
     width.location = (x0 + 1400, y0 - 300)
@@ -248,7 +249,7 @@ def build_material(s, aspect, res_x):
 # Mondo
 # ---------------------------------------------------------------------------
 
-def build_world(s):
+def build_world(ambient):
     world = bpy.data.worlds.get(WORLD_NAME)
     if world is None:
         world = bpy.data.worlds.new(WORLD_NAME)
@@ -266,7 +267,7 @@ def build_world(s):
     strength = nt.nodes.new("ShaderNodeMix")
     strength.data_type = "FLOAT"
     nt.links.new(lp.outputs["Is Camera Ray"], strength.inputs[0])
-    strength.inputs[2].default_value = s.ambient
+    strength.inputs[2].default_value = ambient
     strength.inputs[3].default_value = 1.0
     nt.links.new(strength.outputs[0], bg.inputs["Strength"])
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
@@ -371,7 +372,9 @@ def _distance_fade(ls, s):
     mod.range_max = s.fade_far
     mod.value_min = 1.0
     mod.value_max = s.fade_min_factor
-    mod.blend = "MIX"
+    # MULTIPLY: il valore e' un fattore sullo spessore base. Con MIX lo
+    # spessore veniva sostituito da valori in pixel e gli slider non contavano.
+    mod.blend = "MULTIPLY"
 
 
 def _lineset(fs, name, ls, *, crease=True, contour=False, border=True,
@@ -530,7 +533,7 @@ def apply(scene, view_layer, s):
     r.film_transparent = False
 
     view_layer.material_override = build_material(s, aspect, res_x)
-    scene.world = build_world(s)
+    scene.world = build_world(s.ambient)
     build_freestyle(scene, view_layer, s)
 
     lines = None

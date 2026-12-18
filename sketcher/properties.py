@@ -78,7 +78,7 @@ class SketcherSettings(bpy.types.PropertyGroup):
     # --- Stile Drawing ----------------------------------------------------
     ink_thickness: FloatProperty(
         name="China", description="Spessore dei contorni a china (pixel)",
-        default=2.0, min=0.2, max=10.0, precision=2,
+        default=1.6, min=0.2, max=10.0, precision=2,
     )
     ink_color: FloatVectorProperty(
         name="Colore china", subtype="COLOR", size=3, min=0.0, max=1.0,
@@ -86,7 +86,7 @@ class SketcherSettings(bpy.types.PropertyGroup):
     )
     pencil_thickness: FloatProperty(
         name="Matita", description="Spessore delle linee a matita (pixel)",
-        default=0.9, min=0.1, max=5.0, precision=2,
+        default=0.75, min=0.1, max=5.0, precision=2,
     )
     pencil_color: FloatVectorProperty(
         name="Colore matita", subtype="COLOR", size=3, min=0.0, max=1.0,
@@ -201,6 +201,96 @@ class SketcherSettings(bpy.types.PropertyGroup):
     paper_vignette: FloatProperty(
         name="Bordi chiari", description="Quanto la carta schiarisce verso i bordi",
         default=0.8, min=0.0, max=1.0, precision=2,
+    )
+
+    # --- Stile Sketch -----------------------------------------------------
+    sk_thickness: FloatProperty(
+        name="Pennarello", description="Spessore base del pennarello (pixel)",
+        default=2.8, min=0.5, max=14.0, precision=2,
+    )
+    sk_color: FloatVectorProperty(
+        name="Colore linea", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.03, 0.03, 0.035),
+    )
+    sk_detail: FloatProperty(
+        name="Soglia dettagli",
+        description="I tratti piu' corti del doppio di questo valore (pixel) "
+                    "vengono eliminati: piu' alto, meno dettagli",
+        default=14.0, min=0.0, max=60.0, precision=0,
+    )
+    sk_tremor: FloatProperty(
+        name="Tremolio", description="Imprecisione della mano (pixel)",
+        default=1.5, min=0.0, max=8.0, precision=2,
+    )
+    sk_bow: FloatProperty(
+        name="Incurvatura", description="Curvatura delle linee dritte (pixel)",
+        default=2.6, min=0.0, max=10.0, precision=2,
+    )
+    sk_overshoot: FloatProperty(
+        name="Overshoot",
+        description="Quanto il pennarello supera gli angoli dei volumi (pixel)",
+        default=11.0, min=0.0, max=80.0, precision=0,
+    )
+    sk_repass: BoolProperty(
+        name="Ripasso",
+        description="Ripassa il contorno esterno dei volumi una seconda volta, spostato",
+        default=True,
+    )
+    sk_outline: BoolProperty(
+        name="Contorno marcato",
+        description="Contorno esterno dei volumi piu' spesso",
+        default=True,
+    )
+    sk_fill_color: FloatVectorProperty(
+        name="Colore campitura", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.38, 0.38, 0.40),
+    )
+    sk_fill_strength: FloatProperty(
+        name="Intensita' campitura", default=0.8, min=0.0, max=1.0, precision=2,
+    )
+    sk_fill_threshold: FloatProperty(
+        name="Soglia ombra",
+        description="Sotto questa luminosita' compare la campitura grigia",
+        default=0.72, min=0.05, max=1.5, precision=2,
+    )
+    sk_edge_jitter: FloatProperty(
+        name="Bordi irregolari",
+        description="Quanto il bordo della campitura segue una linea irregolare",
+        default=0.22, min=0.0, max=0.6, precision=2,
+    )
+    sk_hatch: BoolProperty(
+        name="Tratteggio",
+        description="Tratti diagonali radi e spessi nelle ombre piu' scure",
+        default=True,
+    )
+    sk_hatch_density: FloatProperty(
+        name="Densita' tratteggio", description="Tratti per larghezza dell'immagine",
+        default=46.0, min=8.0, max=160.0, precision=0,
+    )
+    sk_hatch_angle: FloatProperty(
+        name="Angolo tratteggio", subtype="ANGLE",
+        default=0.95, min=-3.14159, max=3.14159,
+    )
+    sk_hatch_strength: FloatProperty(
+        name="Intensita' tratteggio", default=0.9, min=0.0, max=1.0, precision=2,
+    )
+    sk_gain: FloatProperty(
+        name="Luminosita' scena",
+        description="Moltiplicatore della luce: alzalo se tutto e' in ombra",
+        default=1.0, min=0.05, max=20.0, precision=2,
+    )
+    sk_ambient: FloatProperty(
+        name="Luce ambiente", default=0.5, min=0.0, max=5.0, precision=2,
+    )
+    sk_paper_color: FloatVectorProperty(
+        name="Carta", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.97, 0.97, 0.96),
+    )
+    sk_paper_grain: FloatProperty(
+        name="Grana", default=0.04, min=0.0, max=0.6, precision=2,
+    )
+    sk_paper_vignette: FloatProperty(
+        name="Bordi chiari", default=1.0, min=0.0, max=1.0, precision=2,
     )
 
     is_applied: BoolProperty(default=False, options={"HIDDEN"})
