@@ -36,7 +36,8 @@ def _upsample(small, h, w):
 
 
 def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3, 0.3, 0.3),
-               fill=None, fill_color=(0.45, 0.45, 0.47)):
+               fill=None, fill_color=(0.45, 0.45, 0.47),
+               hatch=None, hatch_color=(0.25, 0.25, 0.27)):
     """Crea (o ricrea) l'immagine di carta alla risoluzione del render."""
     w, h = _render_size(scene)
     rng = np.random.default_rng(11)
@@ -74,6 +75,13 @@ def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3
         gr = np.clip(0.75 + 0.5 * (fine * 0.5 + 0.5), 0.45, 1.0)
         dark = np.clip(lines * gr, 0.0, 1.0)[:, :, None]
         c = np.array(lines_color, dtype=np.float32)[None, None, :]
+        rgb = rgb * (1.0 - dark * (1.0 - c))
+
+    if hatch is not None:
+        # Tratteggio a matita, spezzato dalla grana come la grafite.
+        gr = np.clip(0.7 + 0.6 * (fine * 0.5 + 0.5), 0.4, 1.0)
+        dark = np.clip(hatch * gr, 0.0, 1.0)[:, :, None]
+        c = np.array(hatch_color, dtype=np.float32)[None, None, :]
         rgb = rgb * (1.0 - dark * (1.0 - c))
 
     px = np.ones((h, w, 4), dtype=np.float32)

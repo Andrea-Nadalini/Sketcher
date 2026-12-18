@@ -87,7 +87,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 
 - [x] **Fase 0.** Struttura del repository, manifest, pannello con selettore di stile.
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
-- [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio irregolare, carta con grana.
+- [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio per superficie, carta con grana.
 - [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura minima a pennellate di pennarello ad alcol sulle sole ombre profonde, render di esempio nel README.
 - [ ] **Fase 4.** Anteprima in tempo reale nel viewport.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
@@ -102,11 +102,11 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 
 ## Note sullo stile Drawing
 
-- **Motore:** usa EEVEE (il tratteggio legge luci e ombre con il nodo Shader to RGB). Se la scena usa un altro motore, Sketcher passa a EEVEE e il ripristino rimette quello originale.
+- **Motore:** usa EEVEE (le ombre si leggono con il nodo Shader to RGB e con due render rapidi a bassa risoluzione). Se la scena usa un altro motore, Sketcher passa a EEVEE e il ripristino rimette quello originale.
 - **Linee:** una via di mezzo tra la geometria netta del Render e la mano libera. La china traccia una volta contorni e spigoli, con una lieve incurvatura che cambia da linea a linea (`Incurvatura`). Le linee più vicine alla camera sono ripassate una seconda volta, più sottili e leggermente spostate, e il ripasso sfuma fino a sparire con la distanza (`Raddoppia le vicine`). La matita, più sottile e grigia, disegna solo i dettagli (bordi tra materiali e spigoli marcati).
 - **Linee di costruzione:** prolungamenti degli spigoli lunghi e visibili. Non si usa Freestyle: gli spigoli vivi delle mesh vengono proiettati, si tengono quelli visibili dalla camera (raycast), quelli allineati si fondono, e per ogni zona restano al massimo una o due estremità, scelte tra le linee più lunghe. Dove si addensano ne rimangono poche, quindi niente raggiere. Si regolano con `Densità`, `Lunghezza minima` e `Prolungamento`, e si limitano a una collezione con `Solo collezione`. Sono disegnate sulla carta, quindi dipendono dalla camera al momento di *Applica*.
-- **Mano libera in più:** tremolio, overshoot e tratto doppio della matita restano parametri, spenti di default. Il look molto irregolare della prima versione è conservato come preset (`core/presets.py`) e sarà la base dello stile Sketch.
-- **Tratteggio:** irregolare per costruzione. Spaziatura e direzione variano lentamente, quindi i tratti non sono tutti paralleli, e ogni tratto ha il suo spessore (`Irregolarità`). È calcolato in coordinate di schermo: in un'animazione resta fermo mentre la camera si muove.
+- **Mano libera in più:** tremolio, overshoot e tratto doppio della matita restano parametri, spenti di default. Il look molto irregolare della prima versione è conservato come preset (`core/presets.py`).
+- **Tratteggio:** diviso per superficie. Ogni faccia di ogni volume è un campo a sé e solo una parte dei campi in ombra viene tratteggiata (`Superfici tratteggiate`, metà per default, quindi molto meno del 50% delle superfici totali). Ogni campo ha inclinazione (`Variazione angolo`), densità e incurvatura (`Curvatura`) proprie, e tratti con pressione ed estremi irregolari, così non si legge come un'unica retinatura. Il tratteggio incrociato compare solo nelle parti più scure dei campi già tratteggiati. `Seme` cambia la scelta dei campi. Le superfici curve e levigate si spezzano in facce piccole, che sotto una soglia di area restano senza tratteggio. È calcolato in coordinate di schermo: in un'animazione resta fermo mentre la camera si muove.
 - **Carta:** immagine con grana e bordi chiari, generata alla risoluzione del render e moltiplicata nel compositor.
 - **Vetro e materiali:** il materiale di override rende opaco ogni oggetto, quindi i vetri non sono ancora trasparenti come nei riferimenti.
 

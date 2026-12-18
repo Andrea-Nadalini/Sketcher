@@ -57,9 +57,11 @@ def _mask_material(gain, threshold):
     return mat
 
 
-def render_shadow_mask(scene, view_layer, gain, threshold, width=640):
-    """Render rapido: ritorna un array bool (h, w), True dove c'e' ombra.
-    La riga 0 e' in alto. Le impostazioni toccate vengono ripristinate."""
+def render_lowres(scene, view_layer, material, width=640):
+    """Render rapido a bassa risoluzione con un materiale di override.
+    Ritorna un array float (h, w, 4), riga 0 in alto. Sfondo trasparente, nessun
+    filtro sui bordi, niente Freestyle/compositor. Le impostazioni toccate
+    vengono ripristinate."""
     r = scene.render
     saved = {
         "override": view_layer.material_override,
@@ -71,24 +73,28 @@ def render_shadow_mask(scene, view_layer, gain, threshold, width=640):
         "format": r.image_settings.file_format,
         "color_mode": r.image_settings.color_mode,
         "depth": r.image_settings.color_depth,
+        "transparent": r.film_transparent,
+        "filter": r.filter_size,
     }
     try:
         saved["samples"] = scene.eevee.taa_render_samples
     except AttributeError:
         saved["samples"] = None
 
-    tmp = os.path.join(tempfile.gettempdir(), "sketcher_shadow_mask.png")
+    tmp = os.path.join(tempfile.gettempdir(), "sketcher_lowres.png")
     try:
-        view_layer.material_override = _mask_material(gain, threshold)
+        view_layer.material_override = material
         r.use_freestyle = False
         view_layer.use_freestyle = False
         r.use_compositing = False
+        r.film_transparent = True
+        r.filter_size = 0.0
         r.resolution_percentage = int(min(100, max(5, round(width * 100.0 / max(1, r.resolution_x)))))
         if saved["samples"] is not None:
-            scene.eevee.taa_render_samples = 8
+            scene.eevee.taa_render_samples = 1
         r.filepath = tmp
         r.image_settings.file_format = "PNG"
-        r.image_settings.color_mode = "RGB"
+        r.image_settings.color_mode = "RGBA"
         r.image_settings.color_depth = "8"
         bpy.ops.render.render(write_still=True)
     finally:
@@ -96,6 +102,8 @@ def render_shadow_mask(scene, view_layer, gain, threshold, width=640):
         r.use_freestyle = saved["freestyle"]
         view_layer.use_freestyle = saved["vl_freestyle"]
         r.use_compositing = saved["compositing"]
+        r.film_transparent = saved["transparent"]
+        r.filter_size = saved["filter"]
         r.resolution_percentage = saved["percentage"]
         r.filepath = saved["filepath"]
         r.image_settings.file_format = saved["format"]
@@ -118,8 +126,13 @@ def render_shadow_mask(scene, view_layer, gain, threshold, width=640):
             os.remove(tmp)
         except OSError:
             pass
-    px = px.reshape(h, w, 4)[:, :, 0]
-    return (px[::-1] < 0.5)
+    return px.reshape(h, w, 4)[::-1]
+
+
+def render_shadow_mask(scene, view_layer, gain, threshold, width=640):
+    """Array bool (h, w): True dove la superficie e' in ombra."""
+    px = render_lowres(scene, view_layer, _mask_material(gain, threshold), width)
+    return (px[:, :, 0] < 0.5) & (px[:, :, 3] > 0.5)
 
 
 # ---------------------------------------------------------------------------

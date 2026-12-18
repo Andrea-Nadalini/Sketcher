@@ -4,6 +4,7 @@ from bpy.props import (
     EnumProperty,
     FloatProperty,
     FloatVectorProperty,
+    IntProperty,
     PointerProperty,
 )
 
@@ -155,27 +156,31 @@ class SketcherSettings(bpy.types.PropertyGroup):
         default=(0.3, 0.3, 0.32),
     )
     hatch_density: FloatProperty(
-        name="Densita'", description="Numero di tratti per larghezza dell'immagine",
-        default=110.0, min=10.0, max=400.0, precision=0,
+        name="Densita'",
+        description="Numero medio di tratti per larghezza dell'immagine. Ogni "
+                    "superficie varia la propria densita' di circa un quarto",
+        default=150.0, min=10.0, max=400.0, precision=0,
     )
     hatch_angle: FloatProperty(
-        name="Angolo", description="Inclinazione del tratteggio",
+        name="Angolo", description="Inclinazione media del tratteggio",
         subtype="ANGLE", default=0.7854, min=-3.14159, max=3.14159,
     )
     hatch_cross: BoolProperty(
         name="Tratteggio incrociato",
-        description="Secondo tratteggio nelle ombre piu' scure",
+        description="Secondo tratteggio, piu' rado, nelle parti piu' scure "
+                    "delle superfici tratteggiate",
         default=True,
     )
     hatch_gain: FloatProperty(
         name="Luminosita' scena",
-        description="Moltiplicatore della luce: alzalo se tutto e' tratteggiato, "
-                    "abbassalo se non compare nessun tratto",
+        description="Moltiplicatore della luce: alzalo se le ombre non vengono "
+                    "riconosciute, abbassalo se vengono riconosciute troppe superfici",
         default=1.0, min=0.05, max=20.0, precision=2,
     )
     hatch_threshold: FloatProperty(
         name="Soglia ombra",
-        description="Sotto questa luminosita' compare il tratteggio",
+        description="Sotto questa luminosita' una superficie e' considerata in "
+                    "ombra e puo' ricevere il tratteggio",
         default=0.7, min=0.05, max=1.5, precision=2,
     )
     hatch_strength: FloatProperty(
@@ -186,6 +191,29 @@ class SketcherSettings(bpy.types.PropertyGroup):
         description="Variazione di spaziatura, direzione e spessore dei tratti del "
                     "tratteggio. Zero: linee parallele e uniformi",
         default=0.55, min=0.0, max=3.0, precision=2,
+    )
+    hatch_coverage: FloatProperty(
+        name="Superfici tratteggiate",
+        description="Quota delle superfici in ombra che riceve il tratteggio. "
+                    "Le altre restano bianche. Sul totale delle superfici la "
+                    "copertura resta sempre sotto il 50%",
+        default=0.5, min=0.0, max=1.0, precision=2,
+    )
+    hatch_angle_var: FloatProperty(
+        name="Variazione angolo",
+        description="Quanto l'inclinazione cambia da una superficie all'altra (gradi)",
+        default=9.0, min=0.0, max=45.0, precision=1,
+    )
+    hatch_curve: FloatProperty(
+        name="Curvatura",
+        description="Leggera incurvatura dei tratti, diversa per ogni superficie. "
+                    "Zero: tratti dritti",
+        default=1.0, min=0.0, max=4.0, precision=2,
+    )
+    hatch_seed: IntProperty(
+        name="Seme",
+        description="Cambia quali superfici vengono tratteggiate e come",
+        default=7, min=0, max=9999,
     )
     ambient: FloatProperty(
         name="Luce ambiente", description="Intensita' del mondo: schiarisce le ombre",
