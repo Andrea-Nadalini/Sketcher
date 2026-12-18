@@ -63,7 +63,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 
 - [x] **Fase 0.** Struttura del repository, manifest, pannello con selettore di stile.
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
-- [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione, tratteggio procedurale, carta con grana.
+- [x] **Fase 2.** Stile Drawing: china e matita a linee regolari, linee di costruzione opzionali, tratteggio procedurale, carta con grana.
 - [ ] **Fase 3.** Stile Sketch: linee a mano libera, campiture di pennarello, vegetazione a sagome.
 - [ ] **Fase 4.** Anteprima in tempo reale nel viewport.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
@@ -72,8 +72,9 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 ## Note sullo stile Drawing
 
 - **Motore:** usa EEVEE (il tratteggio legge luci e ombre con il nodo Shader to RGB). Se la scena usa un altro motore, Sketcher passa a EEVEE e il ripristino rimette quello originale.
-- **Linee:** tre livelli di Freestyle. China (contorni, con una seconda passata che supera gli angoli), matita (dettagli, tratto doppio) e costruzione (spigoli prolungati). I valori in pixel sono riferiti a 1920 px di larghezza e scalati sulla risoluzione del render. Se cambi risoluzione, premi di nuovo *Applica*.
-- **Linee di costruzione:** su oggetti ricchi di dettagli (sedie, arredi) producono raggiere. Dal campo *Solo collezione* le si limita agli oggetti di una collezione, per esempio ai soli volumi dell'edificio.
+- **Linee:** regolari e fedeli alla geometria, come nel Render, ma con due gerarchie. La china traccia una sola volta contorni e spigoli; la matita, più sottile e grigia, disegna solo i dettagli (bordi tra materiali e spigoli marcati). Le linee di costruzione (spigoli prolungati) sono opzionali e spente di default.
+- **Mano libera:** tremolio, overshoot e tratto doppio sono parametri, spenti di default. Il look irregolare della prima versione è conservato come preset (`core/presets.py`) e sarà la base dello stile Sketch. I valori in pixel sono riferiti a 1920 px di larghezza e scalati sulla risoluzione del render. Se cambi risoluzione, premi di nuovo *Applica*.
+- **Linee di costruzione:** su oggetti ricchi di dettagli (sedie, arredi) producono raggiere, per questo sono spente di default. Dal campo *Solo collezione* le si limita agli oggetti di una collezione, per esempio ai soli volumi dell'edificio.
 - **Tratteggio:** calcolato in coordinate di schermo, quindi in un'animazione resta fermo mentre la camera si muove.
 - **Carta:** immagine con grana e bordi chiari, generata alla risoluzione del render e moltiplicata nel compositor.
 - **Vetro e materiali:** il materiale di override rende opaco ogni oggetto, quindi i vetri non sono ancora trasparenti come nei riferimenti.

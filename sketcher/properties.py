@@ -93,17 +93,29 @@ class SketcherSettings(bpy.types.PropertyGroup):
         default=(0.16, 0.16, 0.17),
     )
     tremor: FloatProperty(
-        name="Tremolio", description="Imprecisione della mano, in pixel",
-        default=1.2, min=0.0, max=8.0, precision=2,
+        name="Tremolio",
+        description="Imprecisione della mano, in pixel. Zero: linee esattamente "
+                    "sulla geometria",
+        default=0.0, min=0.0, max=8.0, precision=2,
     )
     overshoot: FloatProperty(
-        name="Overshoot", description="Quanto la china supera gli angoli (pixel)",
-        default=7.0, min=0.0, max=60.0, precision=1,
+        name="Overshoot",
+        description="Quanto la china supera gli angoli (pixel). Aggiunge una "
+                    "seconda passata sul contorno dei volumi. Zero: nessuna",
+        default=0.0, min=0.0, max=60.0, precision=1,
+    )
+    double_stroke: BoolProperty(
+        name="Tratto doppio",
+        description="La matita ripassa gli stessi spigoli della china, spostata "
+                    "a mano libera (look sketch)",
+        default=False,
     )
     use_construction: BoolProperty(
         name="Linee di costruzione",
-        description="Prolunga gli spigoli oltre i vertici con una linea tenue",
-        default=True,
+        description="Prolunga gli spigoli oltre i vertici con una linea tenue. "
+                    "Su scene con arredi e vegetazione conviene limitarle ai volumi "
+                    "dell'edificio con il campo Solo collezione",
+        default=False,
     )
     construction_length: FloatProperty(
         name="Prolungamento", description="Lunghezza del prolungamento (pixel)",
@@ -149,7 +161,7 @@ class SketcherSettings(bpy.types.PropertyGroup):
     )
     hatch_wobble: FloatProperty(
         name="Ondulazione", description="Irregolarita' dei tratti del tratteggio",
-        default=0.5, min=0.0, max=3.0, precision=2,
+        default=0.12, min=0.0, max=3.0, precision=2,
     )
     ambient: FloatProperty(
         name="Luce ambiente", description="Intensita' del mondo: schiarisce le ombre",

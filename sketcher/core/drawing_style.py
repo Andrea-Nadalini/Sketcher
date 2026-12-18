@@ -279,6 +279,10 @@ def _tip_and_stretch(ls, k, tip, stretch):
 
 
 def _tremor(ls, amplitude, scale, sampling=8.0):
+    """Tremolio della mano. Con ampiezza zero non aggiunge nulla: le linee
+    restano esattamente sulla geometria."""
+    if amplitude <= 0.0:
+        return
     smp = ls.geometry_modifiers.new(type="SAMPLING", name="Campionamento")
     smp.sampling = sampling
     sn = ls.geometry_modifiers.new(type="SPATIAL_NOISE", name="Tremolio")
@@ -354,20 +358,31 @@ def build_freestyle(scene, view_layer, s):
             cl.select_by_collection = True
             cl.collection = s.construction_collection
 
-    # Matita: dettagli sottili, tratto doppio e leggermente spostato.
+    # Matita: linee sottili e grigie.
     ls = _linestyle(LS_PENCIL + "_Style")
     ls.color = s.pencil_color
     ls.thickness = s.pencil_thickness * k
     ls.alpha = 0.85
-    _tremor(ls, amplitude=s.tremor * 1.8 * k, scale=18.0 * k, sampling=8.0 * k)
-    n = ls.thickness_modifiers.new(type="NOISE", name="Pressione")
-    n.amplitude = s.pencil_thickness * 0.35 * k
-    n.period = 14.0 * k
-    n.seed = 3
-    n.use_asymmetric = False
-    _distance_fade(ls, s)
-    _lineset(fs, LS_PENCIL, ls, crease=True, contour=True, border=True,
-             silhouette=True, material_boundary=True)
+    if s.double_stroke:
+        # Tratto doppio a mano libera: ripassa gli stessi spigoli della china,
+        # leggermente spostato. E' il look "sketch".
+        _tremor(ls, amplitude=s.tremor * 1.8 * k, scale=18.0 * k, sampling=8.0 * k)
+        n = ls.thickness_modifiers.new(type="NOISE", name="Pressione")
+        n.amplitude = s.pencil_thickness * 0.35 * k
+        n.period = 14.0 * k
+        n.seed = 3
+        n.use_asymmetric = False
+        _distance_fade(ls, s)
+        _lineset(fs, LS_PENCIL, ls, crease=True, contour=True, border=True,
+                 silhouette=True, material_boundary=True)
+    else:
+        # Regolare: la matita disegna solo i dettagli (bordi tra materiali e
+        # spigoli marcati), mai le linee gia' tracciate dalla china.
+        _tremor(ls, amplitude=s.tremor * k, scale=26.0 * k, sampling=8.0 * k)
+        _distance_fade(ls, s)
+        pl = _lineset(fs, LS_PENCIL, ls, crease=False, border=False,
+                      silhouette=False, material_boundary=True)
+        pl.select_edge_mark = True
 
     # China: contorni principali, scuri e continui.
     def ink_style(name, seed):
@@ -379,11 +394,13 @@ def build_freestyle(scene, view_layer, s):
 
     def ink_finish(ls, seed):
         _tremor(ls, amplitude=s.tremor * k, scale=26.0 * k, sampling=8.0 * k)
-        n = ls.thickness_modifiers.new(type="NOISE", name="Pressione")
-        n.amplitude = s.ink_thickness * 0.25 * k
-        n.period = 22.0 * k
-        n.seed = seed
-        n.use_asymmetric = False
+        if s.tremor > 0.0:
+            # Pressione variabile solo nel look a mano libera.
+            n = ls.thickness_modifiers.new(type="NOISE", name="Pressione")
+            n.amplitude = s.ink_thickness * 0.25 * k
+            n.period = 22.0 * k
+            n.seed = seed
+            n.use_asymmetric = False
         _distance_fade(ls, s)
 
     # Passata base su tutti gli spigoli, senza prolungamento: il prolungamento

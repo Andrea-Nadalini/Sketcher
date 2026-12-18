@@ -88,6 +88,7 @@ class SKETCHER_PT_drawing(bpy.types.Panel):
         box.prop(s, "pencil_color")
         box.prop(s, "tremor")
         box.prop(s, "overshoot")
+        box.prop(s, "double_stroke")
         box.prop(s, "crease_angle")
 
         box = layout.box()
