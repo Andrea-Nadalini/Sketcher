@@ -81,8 +81,8 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 2. In Blender: *Edit → Preferences → Get Extensions → Install from Disk* e scegli lo zip.
 3. Attiva **Sketcher** e apri la tab *Sketcher* nella sidebar del viewport.
 4. Scegli *Sketch*, *Drawing* o *Render*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
-5. **Anteprima viewport** accende la vista in tempo reale: il viewport passa in modalità Rendered, con tinte, ombre e linee dello stile scelto. Cambiando stile o parametri si aggiorna da sola. Premi di nuovo il pulsante per spegnerla.
-6. Premi `F12` per il render completo: carta, tratteggio, campitura a pennellate e linee di costruzione compaiono solo lì.
+5. Il viewport mostra subito lo stile completo (meglio in vista camera, `Numpad 0`): tinte, ombre, carta, tratteggio, pennellate e linee, che seguono la vista dal vivo. Cambiando parametri si aggiorna da sola. **Spegni anteprima** toglie la vista dal vivo.
+6. Premi `F12` per il render finale, che usa Freestyle per le linee.
 
 ## Roadmap
 
@@ -90,7 +90,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
 - [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio per superficie, carta con grana.
 - [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura minima a pennellate di pennarello ad alcol sulle sole ombre profonde, render di esempio nel README.
-- [x] **Fase 4.** Anteprima in tempo reale nel viewport: tinte e ombre in EEVEE, linee disegnate dalla GPU con occlusione.
+- [x] **Fase 4.** Anteprima in tempo reale nel viewport: stile completo in vista camera, linee disegnate dalla GPU con occlusione, riapplicazione automatica dopo le modifiche.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
 - [ ] **Fase 6.** Release 1.0 con zip installabile.
 
@@ -113,12 +113,13 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 
 ## Note sull'anteprima viewport
 
-- **Cosa mostra:** una versione semplificata del render finale. Le tinte e le ombre sono quelle vere della scena (materiale di override in EEVEE). Le linee sono spigoli vivi, bordi e contorni ricavati in Python dalle mesh e disegnati dalla GPU, con gli stessi colori e spessori dello stile. Nello Sketch le linee sporgono e hanno un lieve cedimento, nel Drawing una sporgenza minima. Lo Sketch mostra le ombre profonde come grigio piatto, senza pennellate.
-- **Cosa non mostra:** carta, grana, tratteggio, pennellate, linee di costruzione, ripasso delle linee e sfumatura con la distanza. Compaiono nel render finale.
+- **Cosa mostra:** tutto lo stile, come il render. *Applica stile* e *Anteprima viewport* applicano lo stile per intero (materiale, mondo, carta, tratteggio, pennellate, linee di costruzione) e portano il viewport in modalità Rendered con il compositor attivo. Sopra, le linee sono disegnate dalla GPU: spigoli vivi, bordi e contorni ricavati in Python dalle mesh, con gli stessi colori e spessori dello stile, perché Freestyle non lavora dal vivo.
+- **Differenze dal render:** nel viewport le linee sono più semplici (niente ripasso e niente sfumatura con la distanza). Nello Sketch sporgono e hanno un lieve cedimento, nel Drawing una sporgenza minima. Il render finale (`F12`) usa Freestyle.
+- **Vista camera:** carta, tratteggio, pennellate e linee di costruzione sono calcolati per la camera di scena, quindi si vedono allineati solo in vista camera (`Numpad 0`). In altre viste restano tinte, ombre e linee.
+- **Aggiornamento:** le linee seguono la vista in tempo reale. Se cambi parametri, camera o geometria, lo stile viene riapplicato da solo dopo circa un secondo di quiete: tratteggio e pennellate richiedono qualche secondo di calcolo. Serve una camera di scena.
 - **Occlusione:** le linee dietro le facce non si vedono. Sketcher scrive da sé la profondità delle mesh prima di disegnare le linee, perché il depth buffer del viewport non è affidabile con tutti i motori.
-- **Scena modificata:** l'anteprima usa lo stesso backup di *Applica stile*. Spegnerla o premere *Ripristina* rimette materiale, mondo e gestione colore com'erano, e ridà al viewport modalità di shading e overlay.
-- **Render durante l'anteprima:** `F12` userebbe il materiale di anteprima. Spegni l'anteprima o premi *Applica stile* prima di renderizzare.
-- **Scene pesanti:** gli spigoli si ricalcolano solo quando cambia la geometria (non per sole trasformazioni). Sopra circa 2,5 milioni di spigoli l'anteprima smette di disegnare le linee.
+- **Spegnere:** *Spegni anteprima* toglie le linee dal vivo e rimette shading, overlay e compositor del viewport com'erano. Lo stile resta applicato (così `F12` dà lo stesso risultato). *Ripristina* rimette anche la scena.
+- **Scene pesanti:** gli spigoli si ricalcolano solo quando cambia la geometria. Sopra circa 2,5 milioni di spigoli le linee dal vivo non vengono più disegnate.
 
 ## Limiti noti
 

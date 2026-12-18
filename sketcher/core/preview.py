@@ -1,34 +1,41 @@
 """Anteprima in tempo reale nel viewport.
 
-Versione semplificata del render finale:
+Mostra tutto lo stile, come il render finale:
 
-- Il viewport passa in modalita' Rendered (EEVEE) con il materiale di override
-  dello stile: le tinte e le ombre sono quelle vere della scena.
+- Lo stile viene applicato per intero (materiale di override, mondo, carta con
+  tratteggio, pennellate e linee di costruzione nel compositor). Il viewport
+  passa in Rendered e mostra il compositor in vista camera.
 - Le linee non sono Freestyle (che non lavora dal vivo): gli spigoli vivi, i
   bordi e i contorni si ricavano in Python dalle mesh e si disegnano con un
-  draw handler GPU, con test di profondita'.
-- Carta, tratteggio, campitura a pennellate e linee di costruzione compaiono
-  solo nel render finale.
+  draw handler GPU, con un passaggio di sola profondita' per l'occlusione.
+- Se cambiano parametri, camera o geometria, lo stile viene riapplicato dopo un
+  attimo di quiete (il calcolo di tratteggio e pennellate richiede qualche
+  secondo). Le linee seguono invece la vista in tempo reale.
 
-La scena viene toccata come con "Applica stile" (stesso backup): "Ripristina"
-o lo spegnimento dell'anteprima rimettono tutto com'era.
+La carta e i tratteggi sono calcolati per la camera di scena: si vedono allineati
+solo in vista camera.
 """
 
 import math
+import time
 
 import bpy
 import gpu
 import numpy as np
 from gpu_extras.batch import batch_for_shader
 
-from . import backup, drawing_style, render_style, sketch_style
+from . import backup, styles
 
 MAX_EDGES = 2_500_000
+SETTLE_SECONDS = 1.0
 
 _state = {
     "handle": None,        # draw handler
     "areas": {},           # area.as_pointer() -> impostazioni salvate dello spazio
-    "signature": None,
+    "applied_sig": None,
+    "last_seen": None,
+    "changed_at": 0.0,
+    "tick": 0,
     "cache": {},           # (obj, mesh) -> dati degli spigoli
     "dirty": set(),
     "shader": None,
@@ -39,44 +46,8 @@ _state = {
 
 
 # ---------------------------------------------------------------------------
-# Materiali dell'anteprima
+# Parametri delle linee
 # ---------------------------------------------------------------------------
-
-def _tone_material(name, gain, threshold, shade, lit=(1.0, 1.0, 1.0)):
-    """Emissivo: `lit` dove la luce supera la soglia, `shade` altrove."""
-    mat = bpy.data.materials.get(name)
-    if mat is None:
-        mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    nt = mat.node_tree
-    nt.nodes.clear()
-    N, L = nt.nodes, nt.links
-    out = N.new("ShaderNodeOutputMaterial")
-    emit = N.new("ShaderNodeEmission")
-    L.new(emit.outputs["Emission"], out.inputs["Surface"])
-
-    diff = N.new("ShaderNodeBsdfDiffuse")
-    diff.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-    s2r = N.new("ShaderNodeShaderToRGB")
-    L.new(diff.outputs["BSDF"], s2r.inputs["Shader"])
-    bw = N.new("ShaderNodeRGBToBW")
-    L.new(s2r.outputs["Color"], bw.inputs["Color"])
-    g = N.new("ShaderNodeMath")
-    g.operation = "MULTIPLY"
-    L.new(bw.outputs["Val"], g.inputs[0])
-    g.inputs[1].default_value = gain
-    is_lit = N.new("ShaderNodeMath")
-    is_lit.operation = "GREATER_THAN"
-    L.new(g.outputs["Value"], is_lit.inputs[0])
-    is_lit.inputs[1].default_value = threshold
-    mix = N.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    L.new(is_lit.outputs["Value"], mix.inputs[0])
-    mix.inputs[6].default_value = (*shade, 1.0)
-    mix.inputs[7].default_value = (*lit, 1.0)
-    L.new(mix.outputs[2], emit.inputs["Color"])
-    return mat
-
 
 def _line_params(s):
     """(colore, spessore px a 1920, sporgenza, tremore) dello stile corrente."""
@@ -87,55 +58,35 @@ def _line_params(s):
     return tuple(s.sk_color), s.sk_thickness * 1.0, 0.05, 0.018
 
 
-def _signature(s):
-    keys = ["style", "crease_angle", "use_material_boundary", "render_variant",
-            "clay_color", "background_color", "line_thickness", "line_color",
-            "ink_color", "ink_thickness", "hatch_gain", "hatch_threshold",
-            "ambient", "sk_color", "sk_thickness", "sk_gain", "sk_fill_threshold",
-            "sk_fill_color", "sk_fill_strength", "sk_ambient"]
+_SKIP = {"rna_type", "is_applied", "preview_active"}
+
+
+def _signature(scene):
+    """Tutto cio' che richiede di riapplicare lo stile: parametri, camera,
+    trasformazioni e geometria."""
+    s = scene.sketcher
     out = []
-    for k in keys:
+    for p in s.bl_rna.properties:
+        k = p.identifier
+        if k in _SKIP:
+            continue
         v = getattr(s, k)
-        try:
-            v = tuple(v)
-        except TypeError:
-            pass
+        if isinstance(v, bpy.types.ID):
+            v = v.name
+        else:
+            try:
+                v = tuple(v)
+            except TypeError:
+                pass
         out.append(v)
+    cam = scene.camera
+    if cam is not None:
+        out.append(tuple(round(x, 4) for row in cam.matrix_world for x in row))
+        out.append(getattr(cam.data, "lens", 0.0))
+    out.append(scene.render.resolution_x)
+    out.append(scene.render.resolution_y)
+    out.append(_state["tick"])
     return tuple(out)
-
-
-def _configure(scene, view_layer, s):
-    """Materiale di override, mondo e gestione colore dello stile corrente."""
-    drawing_style.ensure_eevee(scene)
-    vs = scene.view_settings
-    try:
-        vs.view_transform = "Standard"
-    except TypeError:
-        pass
-    try:
-        vs.look = "None"
-    except TypeError:
-        pass
-    vs.exposure = 0.0
-    vs.gamma = 1.0
-    scene.render.film_transparent = False
-
-    if s.style == "RENDER":
-        view_layer.material_override = render_style._build_override_material(
-            s.render_variant, tuple(s.clay_color))
-        scene.world = render_style._build_world(s.render_variant, tuple(s.background_color))
-    elif s.style == "DRAWING":
-        view_layer.material_override = _tone_material(
-            "Sketcher_Preview_Drawing", s.hatch_gain, s.hatch_threshold, (0.9, 0.9, 0.9))
-        scene.world = drawing_style.build_world(s.ambient)
-    else:
-        c = tuple(s.sk_fill_color)
-        a = s.sk_fill_strength
-        shade = tuple(1.0 - a * (1.0 - x) for x in c)
-        view_layer.material_override = _tone_material(
-            "Sketcher_Preview_Sketch", s.sk_gain, s.sk_fill_threshold, shade)
-        scene.world = drawing_style.build_world(s.sk_ambient)
-    _state["signature"] = _signature(s)
 
 
 # ---------------------------------------------------------------------------
@@ -422,24 +373,43 @@ def _on_depsgraph(scene, depsgraph):
     for u in depsgraph.updates:
         if u.is_updated_geometry:
             _state["dirty"].add(u.id.name_full)
-    s = getattr(bpy.context.scene, "sketcher", None)
-    if s is not None and s.preview_active and _signature(s) != _state["signature"]:
-        _configure(bpy.context.scene, bpy.context.view_layer, s)
+        if isinstance(u.id, bpy.types.Object) and (u.is_updated_geometry or u.is_updated_transform):
+            _state["tick"] += 1
+    _tag_redraw()
+
+
+def _reapply(sc):
+    wm = bpy.context.window_manager
+    win = next((w for w in wm.windows if w.scene == sc), wm.windows[0])
+    vl = sc.view_layers.get(_state["view_layer"]) or sc.view_layers[0]
+    with bpy.context.temp_override(window=win, scene=sc, view_layer=vl):
+        styles.apply_style(sc, vl, sc.sketcher)
+    sig = _signature(sc)
+    _state["applied_sig"] = sig
+    _state["last_seen"] = sig
     _tag_redraw()
 
 
 def _poll():
-    """Controllo periodico: i parametri che cambiano i materiali non sempre
-    generano un aggiornamento della scena."""
+    """Controllo periodico: riapplica lo stile quando i parametri, la camera o
+    la scena sono cambiati e poi restano fermi per un attimo."""
     if not is_active():
         return None
     sc = bpy.data.scenes.get(_state["scene"])
-    if sc is not None and sc.sketcher.preview_active:
-        vl = sc.view_layers.get(_state["view_layer"]) or sc.view_layers[0]
-        if _signature(sc.sketcher) != _state["signature"]:
-            _configure(sc, vl, sc.sketcher)
-            _tag_redraw()
-    return 0.3
+    if sc is None or not sc.sketcher.preview_active or sc.camera is None:
+        return 0.5
+    sig = _signature(sc)
+    now = time.time()
+    if sig != _state["last_seen"]:
+        _state["last_seen"] = sig
+        _state["changed_at"] = now
+    elif sig != _state["applied_sig"] and now - _state["changed_at"] >= SETTLE_SECONDS:
+        try:
+            _reapply(sc)
+        except Exception as exc:       # non deve mai bloccare il timer
+            print("Sketcher: riapplicazione non riuscita:", exc)
+            _state["applied_sig"] = sig
+    return 0.4
 
 
 @bpy.app.handlers.persistent
@@ -471,41 +441,49 @@ def is_active():
     return _state["handle"] is not None
 
 
+def _show_in_area(area):
+    sp = area.spaces.active
+    saved = {
+        "shading": sp.shading.type,
+        "overlays": sp.overlay.show_overlays,
+        "compositor": getattr(sp.shading, "use_compositor", None),
+    }
+    _state["areas"][area.as_pointer()] = saved
+    sp.shading.type = "RENDERED"
+    sp.overlay.show_overlays = False
+    if saved["compositor"] is not None:
+        sp.shading.use_compositor = "CAMERA"
+
+
 def start(context):
+    """Applica lo stile per intero e lo mostra nel viewport."""
     scene = context.scene
     view_layer = context.view_layer
     s = scene.sketcher
-    stop(context, keep_flag=True)
+    styles.apply_style(scene, view_layer, s)
 
-    backup.restore(scene, view_layer)
-    backup.save(scene, view_layer)
-    _configure(scene, view_layer, s)
+    if context.area and context.area.type == "VIEW_3D" \
+            and context.area.as_pointer() not in _state["areas"]:
+        _show_in_area(context.area)
 
-    # Il viewport attivo passa in Rendered, senza overlay.
-    areas = [context.area] if context.area and context.area.type == "VIEW_3D" else []
-    for area in areas:
-        sp = area.spaces.active
-        _state["areas"][area.as_pointer()] = {
-            "shading": sp.shading.type,
-            "overlays": sp.overlay.show_overlays,
-        }
-        sp.shading.type = "RENDERED"
-        sp.overlay.show_overlays = False
-
-    _state["handle"] = bpy.types.SpaceView3D.draw_handler_add(_draw, (), "WINDOW", "POST_VIEW")
-    if _on_depsgraph not in bpy.app.handlers.depsgraph_update_post:
+    if not is_active():
+        _state["handle"] = bpy.types.SpaceView3D.draw_handler_add(
+            _draw, (), "WINDOW", "POST_VIEW")
         bpy.app.handlers.depsgraph_update_post.append(_on_depsgraph)
+        bpy.app.timers.register(_poll, first_interval=0.4)
     s.preview_active = True
     _state["scene"] = scene.name
     _state["view_layer"] = view_layer.name
-    bpy.app.timers.register(_poll, first_interval=0.3)
+    sig = _signature(scene)
+    _state["applied_sig"] = sig
+    _state["last_seen"] = sig
     _tag_redraw()
 
 
-def stop(context, keep_flag=False):
+def stop(context):
+    """Toglie le linee dal vivo e rimette il viewport com'era. Lo stile resta
+    applicato alla scena (si toglie con Ripristina)."""
     scene = context.scene
-    s = scene.sketcher
-    was = is_active()
     _remove_handler()
     for win in context.window_manager.windows:
         for area in win.screen.areas:
@@ -514,15 +492,12 @@ def stop(context, keep_flag=False):
                 sp = area.spaces.active
                 sp.shading.type = saved["shading"]
                 sp.overlay.show_overlays = saved["overlays"]
+                if saved["compositor"] is not None:
+                    sp.shading.use_compositor = saved["compositor"]
     _state["areas"].clear()
     _state["cache"].clear()
-    if was or s.preview_active:
-        backup.restore(scene, context.view_layer)
-    if not keep_flag:
-        s.preview_active = False
-        _tag_redraw()
-    else:
-        s.preview_active = False
+    scene.sketcher.preview_active = False
+    _tag_redraw()
 
 
 def register():
