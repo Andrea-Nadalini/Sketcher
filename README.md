@@ -56,7 +56,7 @@ Stile clay: tinte piatte e linee sottili e nette.
 
 ## Installazione
 
-Scarica `sketcher-1.0.0.zip` dalla pagina delle [release](https://github.com/Andrea-Nadalini/Sketcher/releases), oppure costruiscilo dal repository (vedi sotto).
+Scarica `sketcher-1.0.0.zip` dalla pagina delle [release](https://github.com/Andrea-Nadalini/Sketcher/releases).
 
 1. In Blender: *Edit → Preferences → Get Extensions →* menu a freccia in alto a destra *→ Install from Disk*, e scegli lo zip.
 2. Se compare l'avviso di accesso a Internet o ai file, è normale: l'estensione salva i tuoi preset e scrive i render dell'animazione su disco.
