@@ -18,6 +18,9 @@ class SKETCHER_OT_apply(bpy.types.Operator):
             return {"CANCELLED"}
 
         view_layer = context.view_layer
+        # Si riparte sempre dalla scena originale, cosi' gli stili si
+        # alternano senza lasciare residui (carta, lineset, override).
+        backup.restore(scene, view_layer)
         backup.save(scene, view_layer)
         if s.style == "RENDER":
             render_style.apply(scene, view_layer, s)
