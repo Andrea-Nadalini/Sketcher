@@ -312,12 +312,32 @@ def ensure_eevee(scene):
             continue
 
 
-def apply(scene, view_layer, s):
-    ensure_eevee(scene)
+def update_layers(scene, view_layer, s):
+    """Strati che dipendono dall'inquadratura (tratteggio, linee di costruzione,
+    carta): da ricalcolare a ogni fotogramma di un'animazione."""
     r = scene.render
     res_x = max(1, int(r.resolution_x * r.resolution_percentage / 100.0))
     res_y = max(1, int(r.resolution_y * r.resolution_percentage / 100.0))
-    aspect = res_y / res_x
+
+    hatch_map = hatch.make_hatch(scene, view_layer, s, res_x, res_y)
+
+    lines = None
+    if s.use_construction:
+        k = res_x / 1920.0
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        ext = construction.build_extensions(scene, depsgraph, s, res_x, res_y)
+        lines = construction.rasterize(ext, res_x, res_y, width=1.5 * k,
+                                       alpha_start=0.9, alpha_end=0.15)
+    img = paper.make_image(scene, tuple(s.paper_color), s.paper_grain,
+                           s.paper_vignette, lines=lines,
+                           lines_color=tuple(s.construction_color),
+                           hatch=hatch_map, hatch_color=tuple(s.pencil_color))
+    paper.build_compositor(scene, img)
+
+
+def apply(scene, view_layer, s):
+    ensure_eevee(scene)
+    r = scene.render
 
     vs = scene.view_settings
     try:
@@ -333,19 +353,6 @@ def apply(scene, view_layer, s):
     r.film_transparent = False
 
     scene.world = build_world(s.ambient)
-    hatch_map = hatch.make_hatch(scene, view_layer, s, res_x, res_y)
     view_layer.material_override = build_material()
     build_freestyle(scene, view_layer, s)
-
-    lines = None
-    if s.use_construction:
-        k = res_x / 1920.0
-        depsgraph = bpy.context.evaluated_depsgraph_get()
-        ext = construction.build_extensions(scene, depsgraph, s, res_x, res_y)
-        lines = construction.rasterize(ext, res_x, res_y, width=1.5 * k,
-                                       alpha_start=0.9, alpha_end=0.15)
-    img = paper.make_image(scene, tuple(s.paper_color), s.paper_grain,
-                           s.paper_vignette, lines=lines,
-                           lines_color=tuple(s.construction_color),
-                           hatch=hatch_map, hatch_color=tuple(s.pencil_color))
-    paper.build_compositor(scene, img)
+    update_layers(scene, view_layer, s)

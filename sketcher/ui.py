@@ -18,6 +18,12 @@ class SKETCHER_PT_main(bpy.types.Panel):
         row.operator("sketcher.apply", icon="BRUSH_DATA")
         row.operator("sketcher.restore", icon="LOOP_BACK", text="")
 
+        row = layout.row(align=True)
+        row.prop(s, "preset", text="")
+        row.operator("sketcher.preset_save", icon="ADD", text="")
+        row.operator("sketcher.preset_delete", icon="REMOVE", text="")
+        row.operator("sketcher.reset_style", icon="FILE_REFRESH", text="")
+
 
 
 
@@ -131,9 +137,7 @@ class SKETCHER_PT_drawing(bpy.types.Panel):
         sub.prop(s, "fade_far")
         sub.prop(s, "fade_min_factor")
 
-        layout.label(text="Dopo aver cambiato i valori, premi di nuovo Applica", icon="INFO")
-        layout.label(text="Usa EEVEE. Le linee e la carta si vedono con F12", icon="INFO")
-        layout.label(text="Se cambi la risoluzione, premi di nuovo Applica", icon="INFO")
+        layout.label(text="Con lo stile applicato, i valori si riapplicano da soli", icon="INFO")
 
 
 class SKETCHER_PT_sketch(bpy.types.Panel):
@@ -192,11 +196,39 @@ class SKETCHER_PT_sketch(bpy.types.Panel):
         sub.prop(s, "fade_far")
         sub.prop(s, "fade_min_factor")
 
-        layout.label(text="Dopo aver cambiato i valori, premi di nuovo Applica", icon="INFO")
-        layout.label(text="Usa EEVEE. Le linee e la carta si vedono con F12", icon="INFO")
+        layout.label(text="Con lo stile applicato, i valori si riapplicano da soli", icon="INFO")
 
 
-classes = (SKETCHER_PT_main, SKETCHER_PT_render, SKETCHER_PT_drawing, SKETCHER_PT_sketch)
+class SKETCHER_PT_output(bpy.types.Panel):
+    bl_label = "Render"
+    bl_idname = "SKETCHER_PT_output"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Sketcher"
+    bl_parent_id = "SKETCHER_PT_main"
+
+    def draw(self, context):
+        scene = context.scene
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        col = layout.column(align=True)
+        col.scale_y = 1.2
+        col.operator("sketcher.render_image", icon="RENDER_STILL")
+        col.operator("sketcher.render_animation", icon="RENDER_ANIMATION")
+
+        col = layout.column(align=True)
+        col.prop(scene, "frame_start")
+        col.prop(scene, "frame_end")
+        layout.prop(scene.render, "filepath", text="Cartella")
+        layout.prop(scene.render.image_settings, "file_format", text="Formato")
+        if scene.render.is_movie_format:
+            layout.label(text="L'animazione richiede un formato a immagini", icon="ERROR")
+
+
+classes = (SKETCHER_PT_main, SKETCHER_PT_render, SKETCHER_PT_drawing, SKETCHER_PT_sketch,
+           SKETCHER_PT_output)
 
 
 def register():

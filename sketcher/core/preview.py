@@ -42,6 +42,7 @@ _state = {
     "depth_shader": None,
     "scene": None,
     "view_layer": None,
+    "suspended": False,
 }
 
 
@@ -395,6 +396,8 @@ def _poll():
     la scena sono cambiati e poi restano fermi per un attimo."""
     if not is_active():
         return None
+    if _state["suspended"] or bpy.app.is_job_running("RENDER"):
+        return 0.5
     sc = bpy.data.scenes.get(_state["scene"])
     if sc is None or not sc.sketcher.preview_active or sc.camera is None:
         return 0.5
@@ -436,6 +439,19 @@ def _remove_handler():
 # ---------------------------------------------------------------------------
 # Accensione e spegnimento
 # ---------------------------------------------------------------------------
+
+def suspend(flag):
+    """Sospende la riapplicazione automatica (durante il render di un'animazione,
+    che cambia fotogramma e camera di continuo). Alla ripresa si riparte dallo
+    stato corrente senza riapplicare."""
+    _state["suspended"] = bool(flag)
+    if not flag:
+        sc = bpy.data.scenes.get(_state["scene"])
+        if sc is not None:
+            sig = _signature(sc)
+            _state["applied_sig"] = sig
+            _state["last_seen"] = sig
+
 
 def is_active():
     return _state["handle"] is not None

@@ -90,7 +90,7 @@ def _regions(ids, min_px):
             region[: lab.shape[0], : lab.shape[1]] = lab
             full[y0:y1, x0:x1] = region & sub
             if full.sum() >= min_px:
-                out.append(full)
+                out.append((int(k), full))
     return out, alpha
 
 
@@ -196,29 +196,35 @@ def make_hatch(scene, view_layer, s, res_x, res_y):
     total = hm * wm
     regions, _alpha = _regions(ids, int(0.0015 * total))
 
-    cands = []
-    for reg in regions:
+    # Raggruppa per faccia (oggetto + orientamento): la scelta e i parametri
+    # dipendono dall'identita' della faccia e non dalla sua posizione nella
+    # lista, cosi' restano stabili da un fotogramma all'altro.
+    seed = int(s.hatch_seed)
+    groups = {}
+    for key, reg in regions:
         patch = marker.close_mask(reg & shadow, 2) & reg
         area = int(patch.sum())
         if area >= 0.0015 * total:
-            cands.append((patch, area))
-    if not cands:
+            groups.setdefault(key, []).append((patch, area))
+    if not groups:
         return np.zeros((res_y, res_x), dtype=np.float32)
 
-    shaded_total = sum(a for _, a in cands)
+    shaded_total = sum(a for g in groups.values() for _, a in g)
     budget = float(s.hatch_coverage) * shaded_total
-    order = rng.permutation(len(cands))
+    order = sorted(groups, key=lambda k: np.random.default_rng([seed, k, 1]).random())
     chosen, used = [], 0
-    for i in order:
-        patch, area = cands[i]
-        if used + area <= budget:
-            chosen.append(patch)
-            used += area
+    for k in order:
+        g_area = sum(a for _, a in groups[k])
+        if used + g_area <= budget:
+            for i, (patch, _a) in enumerate(groups[k]):
+                chosen.append((k, i, patch))
+            used += g_area
 
     base_spacing = res_x / max(10.0, float(s.hatch_density))
     var = math.radians(s.hatch_angle_var)
     pts = []
-    for patch in chosen:
+    for key, idx, patch in chosen:
+        rng = np.random.default_rng([seed, key, 2, idx])
         spacing = base_spacing * rng.uniform(0.75, 1.35)
         ang = s.hatch_angle + float(np.clip(rng.normal(0.0, var), -2 * var, 2 * var))
         _hatch_patch(patch, res_x, res_y, rng, spacing, ang,

@@ -127,11 +127,29 @@ def build_freestyle(scene, view_layer, s):
 # Entry point
 # ---------------------------------------------------------------------------
 
-def apply(scene, view_layer, s):
-    dr.ensure_eevee(scene)
+def update_layers(scene, view_layer, s):
+    """Campitura a pennellate e carta: dipendono dall'inquadratura, quindi si
+    ricalcolano a ogni fotogramma di un'animazione."""
     r = scene.render
     res_x = max(1, int(r.resolution_x * r.resolution_percentage / 100.0))
     res_y = max(1, int(r.resolution_y * r.resolution_percentage / 100.0))
+
+    # Forma delle ombre (render rapido) -> pennellate -> mappa di copertura.
+    mask = marker.render_shadow_mask(scene, view_layer, s.sk_gain, s.sk_fill_threshold)
+    fill = marker.make_fill(
+        mask, res_x, res_y,
+        width_frac=s.sk_marker_width, base_angle=s.sk_marker_angle,
+        angle_var_deg=s.sk_marker_angle_var, overspill=s.sk_marker_overspill,
+        alpha=s.sk_fill_strength)
+    img = paper.make_image(scene, tuple(s.sk_paper_color), s.sk_paper_grain,
+                           s.sk_paper_vignette, fill=fill,
+                           fill_color=tuple(s.sk_fill_color))
+    paper.build_compositor(scene, img)
+
+
+def apply(scene, view_layer, s):
+    dr.ensure_eevee(scene)
+    r = scene.render
 
     vs = scene.view_settings
     try:
@@ -147,19 +165,6 @@ def apply(scene, view_layer, s):
     r.film_transparent = False
 
     scene.world = dr.build_world(s.sk_ambient)
-
-    # Forma delle ombre (render rapido) -> pennellate -> mappa di copertura.
-    mask = marker.render_shadow_mask(scene, view_layer, s.sk_gain, s.sk_fill_threshold)
-    fill = marker.make_fill(
-        mask, res_x, res_y,
-        width_frac=s.sk_marker_width, base_angle=s.sk_marker_angle,
-        angle_var_deg=s.sk_marker_angle_var, overspill=s.sk_marker_overspill,
-        alpha=s.sk_fill_strength)
-
     view_layer.material_override = build_material()
     build_freestyle(scene, view_layer, s)
-
-    img = paper.make_image(scene, tuple(s.sk_paper_color), s.sk_paper_grain,
-                           s.sk_paper_vignette, fill=fill,
-                           fill_color=tuple(s.sk_fill_color))
-    paper.build_compositor(scene, img)
+    update_layers(scene, view_layer, s)

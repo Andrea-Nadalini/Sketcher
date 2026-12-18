@@ -2,7 +2,7 @@
 
 Plugin per Blender che trasforma il viewport e i render in disegni architettonici: schizzo a pennarello, disegno a matita e china, render clay a linea pulita.
 
-> **Stato: in sviluppo (v0.5.0).** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), sono funzionanti, con anteprima in tempo reale nel viewport. Mancano i preset salvabili e la release installabile (vedi roadmap).
+> **Stato: in sviluppo (v0.6.0).** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), sono funzionanti, con anteprima in tempo reale nel viewport, preset salvabili e render di immagini e animazioni. Manca la release installabile (vedi roadmap).
 
 ## I tre stili
 
@@ -82,7 +82,8 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 3. Attiva **Sketcher** e apri la tab *Sketcher* nella sidebar del viewport.
 4. Scegli *Sketch*, *Drawing* o *Render*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
 5. Il viewport mostra subito lo stile completo (meglio in vista camera, `Numpad 0`): tinte, ombre, carta, tratteggio, pennellate e linee, che seguono la vista dal vivo. Cambiando parametri si aggiorna da sola. **Ripristina** (il tasto accanto) toglie la vista dal vivo e rimette la scena com'era.
-6. Premi `F12` per il render finale, che usa Freestyle per le linee.
+6. **Preset:** il menu sotto i pulsanti elenca i preset dello stile corrente (predefiniti e tuoi). Il `+` salva i parametri attuali con un nome, il `-` elimina un tuo preset, l'icona di aggiornamento riporta lo stile ai valori predefiniti.
+7. Nel pannello **Render**: *Render immagine* renderizza il fotogramma corrente, *Render animazione* l'intervallo di fotogrammi (vedi sotto). `F12` renderizza un'immagine, ma senza ricalcolare carta e tratteggio per il fotogramma corrente.
 
 ## Roadmap
 
@@ -91,7 +92,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio per superficie, carta con grana.
 - [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura minima a pennellate di pennarello ad alcol sulle sole ombre profonde, render di esempio nel README.
 - [x] **Fase 4.** Anteprima in tempo reale nel viewport: stile completo in vista camera, linee disegnate dalla GPU con occlusione, riapplicazione automatica dopo le modifiche.
-- [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
+- [x] **Fase 5.** Parametri per stile, preset salvabili (con tre predefiniti per stile), render di immagini e animazioni con ricalcolo per fotogramma.
 - [ ] **Fase 6.** Release 1.0 con zip installabile.
 
 ## Note sullo stile Sketch
@@ -110,6 +111,14 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - **Tratteggio:** diviso per superficie. Ogni faccia di ogni volume è un campo a sé e solo una parte dei campi in ombra viene tratteggiata (`Superfici tratteggiate`, metà per default, quindi molto meno del 50% delle superfici totali). Ogni campo ha inclinazione (`Variazione angolo`), densità e incurvatura (`Curvatura`) proprie, e tratti con pressione ed estremi irregolari, così non si legge come un'unica retinatura. Il tratteggio incrociato compare solo nelle parti più scure dei campi già tratteggiati. `Seme` cambia la scelta dei campi. Le superfici curve e levigate si spezzano in facce piccole, che sotto una soglia di area restano senza tratteggio. È calcolato in coordinate di schermo: in un'animazione resta fermo mentre la camera si muove.
 - **Carta:** immagine con grana e bordi chiari, generata alla risoluzione del render e moltiplicata nel compositor.
 - **Vetro e materiali:** il materiale di override rende opaco ogni oggetto, quindi i vetri non sono ancora trasparenti come nei riferimenti.
+
+## Note su preset e render
+
+- **Preset:** contengono solo i parametri dello stile a cui appartengono (Sketch: quelli `sk_*` e gli spigoli; Render: variante, colori e linee; Drawing: il resto). Caricandone uno, i parametri di quello stile tornano prima ai valori predefiniti e poi si applica il preset: il risultato non dipende da ciò che c'era prima. I tuoi preset sono file JSON nella cartella di configurazione di Blender, in `sketcher_presets/<stile>/`. I predefiniti, per ora: Render (*Clay*, *Clay, linee sottili*, *Linee su bianco*), Drawing (*Predefinito*, *Matita fine*, *China decisa*, *Solo linee*), Sketch (*Predefinito*, *Marker deciso*, *Marker leggero*).
+- **Render immagine:** ricalcola carta, tratteggio, pennellate e linee di costruzione per il fotogramma corrente e avvia il render.
+- **Render animazione:** tratteggio, pennellate e linee di costruzione dipendono dall'inquadratura, quindi vengono ricalcolati a ogni fotogramma. Per questo l'animazione si renderizza fotogramma per fotogramma, come sequenza di immagini, con le impostazioni di *Output* (cartella e formato; i formati video sono rifiutati: si monta il video dopo). Si può interrompere con `Esc` e i fotogrammi già esistenti vengono saltati se *Sovrascrivi* è spento. Durante l'animazione l'anteprima non si riapplica da sola.
+- **Stabilità:** le facce tratteggiate si scelgono in base all'identità della faccia (oggetto e orientamento) e non alla sua posizione sullo schermo, quindi restano le stesse da un fotogramma all'altro. Le pennellate dello Sketch e il tratteggio ai bordi possono invece cambiare un poco, come in un disegno a mano animato.
+- **Tempi:** ogni fotogramma include due render rapidi e il calcolo di tratteggio o pennellate. Sulla scena di esempio sono circa 3 secondi in più per fotogramma, in proporzione alla complessità della scena.
 
 ## Note sull'anteprima viewport
 

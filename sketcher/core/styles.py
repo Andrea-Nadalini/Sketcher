@@ -15,3 +15,12 @@ def apply_style(scene, view_layer, s):
     else:
         sketch_style.apply(scene, view_layer, s)
     s.is_applied = True
+
+
+def update_layers(scene, view_layer, s):
+    """Ricalcola gli strati che dipendono dall'inquadratura (fotogramma corrente).
+    Lo stile Render non ne ha."""
+    if s.style == "DRAWING":
+        drawing_style.update_layers(scene, view_layer, s)
+    elif s.style == "SKETCH":
+        sketch_style.update_layers(scene, view_layer, s)

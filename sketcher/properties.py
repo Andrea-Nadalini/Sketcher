@@ -6,7 +6,10 @@ from bpy.props import (
     FloatVectorProperty,
     IntProperty,
     PointerProperty,
+    StringProperty,
 )
+
+from .core import preset_store
 
 STYLES = [
     ("SKETCH", "Sketch", "Poche linee grosse, a mano libera, campiture di pennarello"),
@@ -20,12 +23,26 @@ RENDER_VARIANTS = [
 ]
 
 
+def _on_style(self, context):
+    # I preset sono per stile: cambiando stile la scelta non vale piu'.
+    if self.preset != "NONE":
+        self.preset = "NONE"
+
+
 class SketcherSettings(bpy.types.PropertyGroup):
     style: EnumProperty(
         name="Stile",
         description="Stile grafico da applicare",
         items=STYLES,
         default="RENDER",
+        update=_on_style,
+    )
+    preset: EnumProperty(
+        name="Preset",
+        description="Carica un preset dello stile corrente. I parametri dello stile "
+                    "tornano ai valori predefiniti e poi si applicano quelli del preset",
+        items=preset_store.enum_items,
+        update=preset_store.on_preset_changed,
     )
 
     # --- Stile Render -----------------------------------------------------
