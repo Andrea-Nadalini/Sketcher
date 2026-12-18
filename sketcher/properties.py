@@ -185,7 +185,7 @@ class SketcherSettings(bpy.types.PropertyGroup):
         name="Irregolarita'",
         description="Variazione di spaziatura, direzione e spessore dei tratti del "
                     "tratteggio. Zero: linee parallele e uniformi",
-        default=1.0, min=0.0, max=3.0, precision=2,
+        default=0.55, min=0.0, max=3.0, precision=2,
     )
     ambient: FloatProperty(
         name="Luce ambiente", description="Intensita' del mondo: schiarisce le ombre",

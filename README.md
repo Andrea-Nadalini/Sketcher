@@ -18,6 +18,11 @@ Disegno a mano libera con pennarello a punta grossa e fineliner, con poche linee
 - Alberi e persone ridotti a sagome o macchie.
 - Bianco e nero, con al massimo un accento di colore tenue.
 
+<!-- TODO: quando lo stile Sketch e' completo, renderizzare la scena di esempio
+     (examples/example_scene.py, argomento "sketch") e inserire qui
+     ![Esempio di stile Sketch](docs/images/example_sketch.png) -->
+*Render di esempio in arrivo con la Fase 3.*
+
 ### Drawing
 
 Matita e china, più curato e con più dettaglio.
@@ -28,6 +33,10 @@ Matita e china, più curato e con più dettaglio.
 - Vetri trasparenti con riflessi a strisce diagonali, doghe e fughe dei materiali resi con linee sottili.
 - Carta leggermente grigia, con grana e bordi che sfumano.
 
+![Esempio di stile Drawing](docs/images/example_drawing.png)
+
+*Stile Drawing sulla scena di esempio.*
+
 ### Render
 
 Stile clay: tinte piatte e linee sottili e nette.
@@ -36,6 +45,22 @@ Stile clay: tinte piatte e linee sottili e nette.
 - Due varianti: solo contorni su bianco, oppure superfici bianche o grigio chiaro con ombre morbide.
 - Nessuna texture. Vegetazione *low-poly*, arbusti come volumi semplici.
 - Fedele alla geometria della scena.
+
+![Esempio di stile Render](docs/images/example_render.png)
+
+*Stile Render, variante Clay, sulla scena di esempio.*
+
+## Scena di esempio
+
+Le immagini qui sopra vengono da [examples/example_scene.py](examples/example_scene.py), che costruisce sempre la stessa scena (volume a sbalzo con frangisole, basamento vetrato, garage, vegetazione low-poly), applica uno stile e salva il render. In una sessione Blender aperta:
+
+```python
+exec(open(r"<percorso>/examples/example_scene.py").read())
+REPO = r"<percorso del repository>"
+build_scene()
+render_style("DRAWING", REPO + r"/docs/images/example_drawing.png")
+remove_scene()
+```
 
 ## Come funziona (previsto)
 
@@ -64,7 +89,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - [x] **Fase 0.** Struttura del repository, manifest, pannello con selettore di stile.
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
 - [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio irregolare, carta con grana.
-- [ ] **Fase 3.** Stile Sketch: linee a mano libera, campiture di pennarello, vegetazione a sagome.
+- [ ] **Fase 3.** Stile Sketch: linee a mano libera, campiture di pennarello, vegetazione a sagome. Al termine: render di esempio della stessa scena, nel README.
 - [ ] **Fase 4.** Anteprima in tempo reale nel viewport.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
 - [ ] **Fase 6.** Release 1.0 con zip installabile.
