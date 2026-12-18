@@ -24,7 +24,7 @@ import gpu
 import numpy as np
 from gpu_extras.batch import batch_for_shader
 
-from . import backup, styles
+from . import styles
 
 MAX_EDGES = 2_500_000
 SETTLE_SECONDS = 1.0

@@ -2,7 +2,7 @@
 
 Plugin per Blender che trasforma il viewport e i render in disegni architettonici: schizzo a pennarello, disegno a matita e china, render clay a linea pulita.
 
-> **Stato: in sviluppo (v0.6.0).** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), sono funzionanti, con anteprima in tempo reale nel viewport, preset salvabili e render di immagini e animazioni. Manca la release installabile (vedi roadmap).
+> **Stato: versione 1.0.0.** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), con anteprima in tempo reale nel viewport, preset salvabili e render di immagini e animazioni. Si installa come estensione di Blender da file zip.
 
 ## I tre stili
 
@@ -28,8 +28,8 @@ Matita e china, più curato e con più dettaglio.
 
 - Due gerarchie di linea: contorni in china, scuri e continui; dettagli in matita, sottili e grigi.
 - Linee di costruzione prospettica che prolungano gli spigoli oltre l'edificio.
-- Tratteggio a matita con direzione costante e densità legata all'ombra.
-- Vetri trasparenti con riflessi a strisce diagonali, doghe e fughe dei materiali resi con linee sottili.
+- Tratteggio a matita diviso per superficie: solo su alcune facce in ombra, ognuna con inclinazione, densità e curvatura proprie.
+- Doghe e fughe dei materiali rese con linee sottili.
 - Carta leggermente grigia, con grana e bordi che sfumano.
 
 ![Esempio di stile Drawing](docs/images/example_drawing.png)
@@ -71,15 +71,16 @@ Il motore è unico, e ogni stile è un preset di parametri.
 
 ## Requisiti
 
-- Blender 4.2 LTS o successivo. Provato su Blender 5.3.1 con EEVEE.
+- Blender 5.0 o successivo. Provato su Blender 5.3.1, con EEVEE (Drawing e Sketch lo usano; il Render funziona anche con Cycles).
+- Serve una camera di scena per applicare lo stile.
 
 ## Installazione
 
-La versione installabile non è ancora disponibile. Per provare lo stato attuale:
+Scarica `sketcher-1.0.0.zip` dalla pagina delle [release](https://github.com/Andrea-Nadalini/Sketcher/releases), oppure costruiscilo dal repository (vedi sotto).
 
-1. Comprimi la cartella `sketcher/` in un file `.zip`.
-2. In Blender: *Edit → Preferences → Get Extensions → Install from Disk* e scegli lo zip.
-3. Attiva **Sketcher** e apri la tab *Sketcher* nella sidebar del viewport.
+1. In Blender: *Edit → Preferences → Get Extensions →* menu a freccia in alto a destra *→ Install from Disk*, e scegli lo zip.
+2. Se compare l'avviso di accesso a Internet o ai file, è normale: l'estensione salva i tuoi preset e scrive i render dell'animazione su disco.
+3. Attiva **Sketcher** (di solito si attiva da sola) e apri la tab *Sketcher* nella sidebar del viewport.
 4. Scegli *Sketch*, *Drawing* o *Render*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
 5. Il viewport mostra subito lo stile completo (meglio in vista camera, `Numpad 0`): tinte, ombre, carta, tratteggio, pennellate e linee, che seguono la vista dal vivo. Cambiando parametri si aggiorna da sola. **Ripristina** (il tasto accanto) toglie la vista dal vivo e rimette la scena com'era.
 6. **Preset:** il menu sotto i pulsanti elenca i preset dello stile corrente (predefiniti e tuoi). Il `+` salva i parametri attuali con un nome, il `-` elimina un tuo preset, l'icona di aggiornamento riporta lo stile ai valori predefiniti.
@@ -93,7 +94,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura minima a pennellate di pennarello ad alcol sulle sole ombre profonde, render di esempio nel README.
 - [x] **Fase 4.** Anteprima in tempo reale nel viewport: stile completo in vista camera, linee disegnate dalla GPU con occlusione, riapplicazione automatica dopo le modifiche.
 - [x] **Fase 5.** Parametri per stile, preset salvabili (con tre predefiniti per stile), render di immagini e animazioni con ricalcolo per fotogramma.
-- [ ] **Fase 6.** Release 1.0 con zip installabile.
+- [x] **Fase 6.** Release 1.0: file `LICENSE`, manifest validato, zip installabile provato in un Blender isolato.
 
 ## Note sullo stile Sketch
 
@@ -107,10 +108,10 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - **Motore:** usa EEVEE (le ombre si leggono con il nodo Shader to RGB e con due render rapidi a bassa risoluzione). Se la scena usa un altro motore, Sketcher passa a EEVEE e il ripristino rimette quello originale.
 - **Linee:** una via di mezzo tra la geometria netta del Render e la mano libera. La china traccia una volta contorni e spigoli, con una lieve incurvatura che cambia da linea a linea (`Incurvatura`). Le linee più vicine alla camera sono ripassate una seconda volta, più sottili e leggermente spostate, e il ripasso sfuma fino a sparire con la distanza (`Raddoppia le vicine`). La matita, più sottile e grigia, disegna solo i dettagli (bordi tra materiali e spigoli marcati).
 - **Linee di costruzione:** prolungamenti degli spigoli lunghi e visibili. Non si usa Freestyle: gli spigoli vivi delle mesh vengono proiettati, si tengono quelli visibili dalla camera (raycast), quelli allineati si fondono, e per ogni zona restano al massimo una o due estremità, scelte tra le linee più lunghe. Dove si addensano ne rimangono poche, quindi niente raggiere. Si regolano con `Densità`, `Lunghezza minima` e `Prolungamento`, e si limitano a una collezione con `Solo collezione`. Sono disegnate sulla carta, quindi dipendono dalla camera al momento di *Applica*.
-- **Mano libera in più:** tremolio, overshoot e tratto doppio della matita restano parametri, spenti di default. Il look molto irregolare della prima versione è conservato come preset (`core/presets.py`).
-- **Tratteggio:** diviso per superficie. Ogni faccia di ogni volume è un campo a sé e solo una parte dei campi in ombra viene tratteggiata (`Superfici tratteggiate`, metà per default, quindi molto meno del 50% delle superfici totali). Ogni campo ha inclinazione (`Variazione angolo`), densità e incurvatura (`Curvatura`) proprie, e tratti con pressione ed estremi irregolari, così non si legge come un'unica retinatura. Il tratteggio incrociato compare solo nelle parti più scure dei campi già tratteggiati. `Seme` cambia la scelta dei campi. Le superfici curve e levigate si spezzano in facce piccole, che sotto una soglia di area restano senza tratteggio. È calcolato in coordinate di schermo: in un'animazione resta fermo mentre la camera si muove.
+- **Mano libera in più:** tremolio, overshoot e tratto doppio della matita restano parametri, spenti di default. 
+- **Tratteggio:** diviso per superficie. Ogni faccia di ogni volume è un campo a sé e solo una parte dei campi in ombra viene tratteggiata (`Superfici tratteggiate`, metà per default, quindi molto meno del 50% delle superfici totali). Ogni campo ha inclinazione (`Variazione angolo`), densità e incurvatura (`Curvatura`) proprie, e tratti con pressione ed estremi irregolari, così non si legge come un'unica retinatura. Il tratteggio incrociato compare solo nelle parti più scure dei campi già tratteggiati. `Seme` cambia la scelta dei campi. Le superfici curve e levigate si spezzano in facce piccole, che sotto una soglia di area restano senza tratteggio. È calcolato in coordinate di schermo e ricalcolato a ogni fotogramma di un'animazione.
 - **Carta:** immagine con grana e bordi chiari, generata alla risoluzione del render e moltiplicata nel compositor.
-- **Vetro e materiali:** il materiale di override rende opaco ogni oggetto, quindi i vetri non sono ancora trasparenti come nei riferimenti.
+- **Vetro e materiali:** il materiale di override rende opaco ogni oggetto, quindi i vetri non sono trasparenti.
 
 ## Note su preset e render
 
@@ -130,10 +131,26 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - **Spegnere:** *Ripristina* toglie le linee dal vivo, rimette shading, overlay e compositor del viewport com'erano e riporta la scena allo stato originale.
 - **Scene pesanti:** gli spigoli si ricalcolano solo quando cambia la geometria. Sopra circa 2,5 milioni di spigoli le linee dal vivo non vengono più disegnate.
 
+## Costruire lo zip
+
+Dal repository, con l'eseguibile di Blender (il percorso cambia da sistema a sistema):
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --factory-startup --background --command extension build --source-dir sketcher --output-dir dist
+```
+
+Prima, `extension validate sketcher` controlla il manifest.
+
 ## Limiti noti
 
+- Blender 4.x non è supportato: il compositor è stato riscritto nella 5.0.
+- Il vetro non è trasparente: lo stile sostituisce i materiali con uno di override.
+- Alberi e persone restano i volumi della scena, senza essere ridotti a sagome.
+- Le linee dal vivo del viewport sono più semplici di quelle del render finale.
+- Carta, tratteggio e pennellate si vedono allineati solo in vista camera.
+- L'animazione si renderizza solo come sequenza di immagini.
 - Le linee di costruzione del Drawing non esistono in Freestyle e vanno calcolate a parte.
 
 ## Licenza
 
-GPL-3.0-or-later, come richiesto per gli add-on di Blender. Il file `LICENSE` verrà aggiunto prima della prima release.
+GPL-3.0-or-later, come richiesto per le estensioni di Blender. Il testo è nel file [LICENSE](LICENSE).

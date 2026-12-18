@@ -9,8 +9,6 @@ proprie) e carta con grana nel compositor.
 - Costruzione: spigoli prolungati oltre i vertici, tenui.
 """
 
-import math
-
 import bpy
 from mathutils import Vector
 

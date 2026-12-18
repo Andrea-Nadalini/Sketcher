@@ -1,18 +1,24 @@
 schema_version = "1.0.0"
 
 id = "sketcher"
-version = "0.6.0"
+version = "1.0.0"
 name = "Sketcher"
-tagline = "Render e viewport in stile sketch architettonico: Sketch, Drawing, Render"
+tagline = "Stili architettonici: schizzo a pennarello, matita e china, clay"
 maintainer = "Andrea Nadalini"
 type = "add-on"
 
 website = "https://github.com/Andrea-Nadalini/Sketcher"
 
-blender_version_min = "4.2.0"
+blender_version_min = "5.0.0"
 license = ["SPDX:GPL-3.0-or-later"]
 
 tags = ["Render", "3D View"]
 
 [permissions]
-files = "Salvataggio di preset e render su disco"
+files = "Salva i tuoi preset e scrive i render dell'animazione su disco"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "*.pyc",
+]

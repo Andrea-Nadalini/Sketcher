@@ -106,10 +106,6 @@ def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3
 # Compositor
 # ---------------------------------------------------------------------------
 
-def _has_group_api(scene):
-    return hasattr(scene, "compositing_node_group")
-
-
 def _set_menu(inputs, name, candidates):
     """Imposta un socket di tipo menu provando piu' nomi (cambiano tra versioni)."""
     sock = inputs.get(name)
@@ -125,74 +121,49 @@ def _set_menu(inputs, name, candidates):
 
 def build_compositor(scene, image):
     """Render Layers x immagine carta. Ritorna True se riuscito."""
-    if _has_group_api(scene):
-        old = bpy.data.node_groups.get(GROUP_NAME)
-        if old is not None:
-            bpy.data.node_groups.remove(old)
-        ng = bpy.data.node_groups.new(GROUP_NAME, "CompositorNodeTree")
-        ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-        nodes, links = ng.nodes, ng.links
-        rl = nodes.new("CompositorNodeRLayers")
-        rl.location = (-400, 0)
-        img = nodes.new("CompositorNodeImage")
-        img.image = image
-        img.location = (-400, -300)
-        scale = nodes.new("CompositorNodeScale")
-        scale.location = (-250, -300)
-        _set_menu(scale.inputs, "Type", ("Render Size", "Scene Size"))
-        _set_menu(scale.inputs, "Frame Type", ("Stretch", "Fit"))
-        links.new(img.outputs["Image"], scale.inputs["Image"])
-        mix = nodes.new("ShaderNodeMix")
-        mix.data_type = "RGBA"
-        mix.blend_type = "MULTIPLY"
-        mix.inputs[0].default_value = 1.0
-        mix.location = (-100, 0)
-        out = nodes.new("NodeGroupOutput")
-        out.location = (200, 0)
-        links.new(rl.outputs["Image"], mix.inputs[6])
-        links.new(scale.outputs["Image"], mix.inputs[7])
-        links.new(mix.outputs[2], out.inputs[0])
-        scene.compositing_node_group = ng
-        scene.render.use_compositing = True
-        return True
-
-    # Blender < 5.0
-    scene.use_nodes = True
-    nt = scene.node_tree
-    nt.nodes.clear()
-    rl = nt.nodes.new("CompositorNodeRLayers")
-    img = nt.nodes.new("CompositorNodeImage")
+    old = bpy.data.node_groups.get(GROUP_NAME)
+    if old is not None:
+        bpy.data.node_groups.remove(old)
+    ng = bpy.data.node_groups.new(GROUP_NAME, "CompositorNodeTree")
+    ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    nodes, links = ng.nodes, ng.links
+    rl = nodes.new("CompositorNodeRLayers")
+    rl.location = (-400, 0)
+    img = nodes.new("CompositorNodeImage")
     img.image = image
-    mix = nt.nodes.new("CompositorNodeMixRGB")
+    img.location = (-400, -300)
+    scale = nodes.new("CompositorNodeScale")
+    scale.location = (-250, -300)
+    _set_menu(scale.inputs, "Type", ("Render Size", "Scene Size"))
+    _set_menu(scale.inputs, "Frame Type", ("Stretch", "Fit"))
+    links.new(img.outputs["Image"], scale.inputs["Image"])
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
     mix.blend_type = "MULTIPLY"
-    comp = nt.nodes.new("CompositorNodeComposite")
-    nt.links.new(rl.outputs["Image"], mix.inputs[1])
-    nt.links.new(img.outputs["Image"], mix.inputs[2])
-    nt.links.new(mix.outputs["Image"], comp.inputs["Image"])
+    mix.inputs[0].default_value = 1.0
+    mix.location = (-100, 0)
+    out = nodes.new("NodeGroupOutput")
+    out.location = (200, 0)
+    links.new(rl.outputs["Image"], mix.inputs[6])
+    links.new(scale.outputs["Image"], mix.inputs[7])
+    links.new(mix.outputs[2], out.inputs[0])
+    scene.compositing_node_group = ng
     scene.render.use_compositing = True
     return True
 
 
 def compositor_state(scene):
     """Stato del compositor da salvare nel backup."""
-    if _has_group_api(scene):
-        g = scene.compositing_node_group
-        return {"api": "group", "group": g.name if g else None,
-                "use_compositing": scene.render.use_compositing}
-    return {"api": "tree", "use_nodes": scene.use_nodes,
+    g = scene.compositing_node_group
+    return {"group": g.name if g else None,
             "use_compositing": scene.render.use_compositing}
 
 
 def restore_compositor(scene, state):
     if state is None:
         return
-    if state["api"] == "group" and _has_group_api(scene):
-        name = state.get("group")
-        scene.compositing_node_group = bpy.data.node_groups.get(name) if name else None
-    elif state["api"] == "tree" and not _has_group_api(scene):
-        scene.use_nodes = state.get("use_nodes", False)
-        if scene.node_tree and not state.get("use_nodes", False):
-            scene.node_tree.nodes.clear()
+    name = state.get("group")
+    scene.compositing_node_group = bpy.data.node_groups.get(name) if name else None
     scene.render.use_compositing = state.get("use_compositing", True)
 
     g = bpy.data.node_groups.get(GROUP_NAME)
