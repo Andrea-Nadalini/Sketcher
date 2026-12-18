@@ -1,0 +1,21 @@
+# Immagini di riferimento stilistico: materiale di terzi, non redistribuibile
+riferimenti stilistici/
+
+# Python
+__pycache__/
+*.pyc
+
+# Blender
+*.blend1
+*.blend2
+
+# Build
+dist/
+*.zip
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
