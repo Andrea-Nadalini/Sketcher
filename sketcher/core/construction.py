@@ -20,20 +20,23 @@ import math
 import numpy as np
 from mathutils import Vector
 
+from . import meshutil
+
 
 # ---------------------------------------------------------------------------
 # Spigoli vivi di una mesh
 # ---------------------------------------------------------------------------
 
-def _feature_edges(me, crease_angle):
+def _feature_edges(me, crease_angle, soft=False):
     """Indici degli spigoli di bordo o con angolo tra le normali > soglia."""
-    n_edges = len(me.edges)
     n_poly = len(me.polygons)
-    if n_edges == 0 or n_poly == 0:
-        return np.zeros(0, dtype=np.int64)
+    if len(me.edges) == 0 or n_poly == 0:
+        return None
 
-    loop_edge = np.empty(len(me.loops), dtype=np.int64)
-    me.loops.foreach_get("edge_index", loop_edge)
+    # Spigoli con i vertici coincidenti uniti (vedi meshutil).
+    co, ev, loop_edge, n_edges = meshutil.welded_edges(me)
+    if n_edges == 0:
+        return None
     loop_start = np.empty(n_poly, dtype=np.int64)
     loop_total = np.empty(n_poly, dtype=np.int64)
     me.polygons.foreach_get("loop_start", loop_start)
@@ -43,6 +46,8 @@ def _feature_edges(me, crease_angle):
     normals = normals.reshape(-1, 3)
 
     loop_poly = np.repeat(np.arange(n_poly), loop_total)
+    ok = loop_edge >= 0
+    loop_edge, loop_poly = loop_edge[ok], loop_poly[ok]
     counts = np.bincount(loop_edge, minlength=n_edges)
 
     feature = counts == 1  # bordi aperti
@@ -58,8 +63,10 @@ def _feature_edges(me, crease_angle):
         # Freestyle: angolo tra le facce < crease_angle  <=>  angolo tra le
         # normali > pi - crease_angle.
         thr = math.cos(max(0.05, math.pi - crease_angle))
-        feature[two[dots < thr]] = True
-    return np.flatnonzero(feature)
+        if not soft:                      # modelli morbidi: solo i bordi aperti
+            feature[two[dots < thr]] = True
+    idx = np.flatnonzero(feature)
+    return co, ev[idx]
 
 
 def _collect(depsgraph, scene, collection):
@@ -83,15 +90,11 @@ def _collect(depsgraph, scene, collection):
         if me is None:
             continue
         try:
-            idx = _feature_edges(me, crease)
-            if idx.size == 0:
+            feat = _feature_edges(
+                me, crease, bool(scene.sketcher.soft_outline_only) and meshutil.is_soft(me))
+            if feat is None or len(feat[1]) == 0:
                 continue
-            verts = np.empty(len(me.vertices) * 3, dtype=np.float64)
-            me.vertices.foreach_get("co", verts)
-            verts = verts.reshape(-1, 3)
-            ev = np.empty(len(me.edges) * 2, dtype=np.int64)
-            me.edges.foreach_get("vertices", ev)
-            ev = ev.reshape(-1, 2)[idx]
+            verts, ev = feat
             m = np.array(inst.matrix_world, dtype=np.float64)
             pa = verts[ev[:, 0]] @ m[:3, :3].T + m[:3, 3]
             pb = verts[ev[:, 1]] @ m[:3, :3].T + m[:3, 3]

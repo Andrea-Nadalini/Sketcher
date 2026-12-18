@@ -7,6 +7,9 @@ Due varianti:
 
 import bpy
 
+from . import drawing_style as dr
+from . import meshutil
+
 MAT_NAME = "Sketcher_Render_Override"
 WORLD_NAME = "Sketcher_Render_World"
 LINESET_NAME = "Sketcher_Render"
@@ -73,6 +76,25 @@ def _build_world(variant, bg_color):
 # Freestyle
 # ---------------------------------------------------------------------------
 
+def _new_lineset(fs, name, crease, s):
+    lineset = fs.linesets.new(name)
+    lineset.select_by_visibility = True
+    lineset.select_by_edge_types = True
+    lineset.select_by_image_border = False
+    lineset.visibility = "VISIBLE"
+
+    lineset.select_silhouette = True
+    lineset.select_border = True
+    lineset.select_crease = crease
+    lineset.select_material_boundary = s.use_material_boundary
+    lineset.select_external_contour = False
+    lineset.select_contour = False
+    lineset.select_edge_mark = False
+    lineset.select_suggestive_contour = False
+    lineset.select_ridge_valley = False
+    return lineset
+
+
 def _build_freestyle(scene, view_layer, s):
     scene.render.use_freestyle = True
     scene.render.line_thickness_mode = "ABSOLUTE"
@@ -87,26 +109,23 @@ def _build_freestyle(scene, view_layer, s):
     # Un solo lineset gestito da Sketcher: si ricrea ad ogni applicazione.
     # Gli altri vengono spenti per non sommare linee (il backup li riattiva).
     for i in reversed(range(len(fs.linesets))):
-        if fs.linesets[i].name == LINESET_NAME:
+        if fs.linesets[i].name in (LINESET_NAME, LINESET_NAME + "_Soft"):
+            meshutil.detach_collection(fs.linesets[i])
             fs.linesets.remove(fs.linesets[i])
     for other in fs.linesets:
         other.show_render = False
-    lineset = fs.linesets.new(LINESET_NAME)
-
-    lineset.select_by_visibility = True
-    lineset.select_by_edge_types = True
-    lineset.select_by_image_border = False
-    lineset.visibility = "VISIBLE"
-
-    lineset.select_silhouette = True
-    lineset.select_border = True
-    lineset.select_crease = True
-    lineset.select_material_boundary = s.use_material_boundary
-    lineset.select_external_contour = False
-    lineset.select_contour = False
-    lineset.select_edge_mark = False
-    lineset.select_suggestive_contour = False
-    lineset.select_ridge_valley = False
+    coll = meshutil.rebuild_soft_collection(scene, s.soft_outline_only)
+    lineset = _new_lineset(fs, LINESET_NAME, True, s)
+    twin = None
+    if coll is not None:
+        # Modelli morbidi (vedi meshutil.is_soft): solo contorni e bordi.
+        lineset.select_by_collection = True
+        lineset.collection = coll
+        lineset.collection_negation = "EXCLUSIVE"
+        twin = _new_lineset(fs, LINESET_NAME + "_Soft", False, s)
+        twin.select_by_collection = True
+        twin.collection = coll
+        twin.collection_negation = "INCLUSIVE"
 
     ls = bpy.data.linestyles.get(LINESTYLE_NAME)
     if ls is None:
@@ -134,6 +153,15 @@ def _build_freestyle(scene, view_layer, s):
         mod.blend = "MULTIPLY"   # fattore sullo spessore base (con MIX lo sostituiva)
 
     lineset.linestyle = ls
+    r = scene.render
+    k = max(0.05, r.resolution_x * r.resolution_percentage / 100.0 / 1920.0)
+    ls.use_length_min = s.min_stroke_length > 0.0
+    ls.length_min = s.min_stroke_length * k
+    if twin is not None:
+        # Modelli morbidi: tratti corti scartati con una soglia doppia.
+        tls = dr.soft_style(ls)
+        tls.length_min = ls.length_min * dr.SOFT_LENGTH_FACTOR
+        twin.linestyle = tls
     return lineset
 
 

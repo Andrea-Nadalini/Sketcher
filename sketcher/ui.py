@@ -54,6 +54,8 @@ class SKETCHER_PT_render(bpy.types.Panel):
         col.prop(s, "line_thickness")
         col.prop(s, "line_color")
         col.prop(s, "crease_angle")
+        col.prop(s, "min_stroke_length")
+        col.prop(s, "soft_outline_only")
         col.prop(s, "use_material_boundary")
 
         col = layout.column(heading="Profondita'")
@@ -97,6 +99,8 @@ class SKETCHER_PT_drawing(bpy.types.Panel):
         box.prop(s, "overshoot")
         box.prop(s, "double_stroke")
         box.prop(s, "crease_angle")
+        box.prop(s, "min_stroke_length")
+        box.prop(s, "soft_outline_only")
 
         box = layout.box()
         box.prop(s, "use_construction")
@@ -169,6 +173,8 @@ class SKETCHER_PT_sketch(bpy.types.Panel):
         box.prop(s, "sk_repass")
         box.prop(s, "sk_outline")
         box.prop(s, "crease_angle")
+        box.prop(s, "min_stroke_length")
+        box.prop(s, "soft_outline_only")
 
         box = layout.box()
         box.label(text="Campitura a pennarello")

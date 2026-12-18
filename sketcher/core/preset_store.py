@@ -14,7 +14,7 @@ import bpy
 
 RENDER_ONLY = {"render_variant", "clay_color", "background_color",
                "line_thickness", "line_color"}
-SHARED = {"crease_angle", "use_material_boundary", "fade_with_distance",
+SHARED = {"crease_angle", "min_stroke_length", "soft_outline_only", "use_material_boundary", "fade_with_distance",
           "fade_near", "fade_far", "fade_min_factor"}
 EXCLUDE = {"rna_type", "style", "preset", "is_applied", "preview_active",
            "construction_collection"}

@@ -6,6 +6,8 @@ property della scena (JSON). Il ripristino li rimette com'erano.
 
 import json
 
+from . import meshutil
+
 BACKUP_KEY = "sketcher_backup"
 
 # (percorso dall'oggetto scena, nome attributo)
@@ -88,9 +90,11 @@ def restore(scene, view_layer):
     original = data.get("linesets", {})
     for i in reversed(range(len(linesets))):
         if linesets[i].name not in original:
+            meshutil.detach_collection(linesets[i])
             linesets.remove(linesets[i])
     for ls in linesets:
         ls.show_render = original.get(ls.name, ls.show_render)
+    meshutil.remove_soft_collection()      # solo dopo i lineset che la usavano
 
     from . import paper
     paper.restore_compositor(scene, data.get("compositor"))

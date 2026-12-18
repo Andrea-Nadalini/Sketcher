@@ -24,7 +24,7 @@ import gpu
 import numpy as np
 from gpu_extras.batch import batch_for_shader
 
-from . import styles
+from . import meshutil, styles
 
 MAX_EDGES = 2_500_000
 SETTLE_SECONDS = 1.0
@@ -94,20 +94,19 @@ def _signature(scene):
 # Spigoli delle mesh
 # ---------------------------------------------------------------------------
 
-def _build_edges(me, crease, material_boundary):
+def _build_edges(me, crease, material_boundary, soft=False):
     """Estrae gli spigoli sempre visibili (bordi, vivi) e quelli candidati al
     contorno (due facce, non vivi). Coordinate locali."""
     nv = len(me.vertices)
-    ne = len(me.edges)
     npoly = len(me.polygons)
-    if nv == 0 or ne == 0:
+    if nv == 0 or len(me.edges) == 0:
         return None
-    co = np.empty(nv * 3, dtype=np.float32)
-    me.vertices.foreach_get("co", co)
-    co = co.reshape(nv, 3)
-    ev = np.empty(ne * 2, dtype=np.int32)
-    me.edges.foreach_get("vertices", ev)
-    ev = ev.reshape(ne, 2)
+    # Spigoli con i vertici coincidenti uniti: sui modelli a vertici duplicati
+    # ogni spigolo sembrerebbe un bordo aperto.
+    co64, ev, le, ne = meshutil.welded_edges(me)
+    co = co64.astype(np.float32)
+    if ne == 0:
+        return None
 
     always = np.zeros(ne, dtype=bool)
     sil_idx = np.zeros(0, dtype=np.int64)
@@ -121,10 +120,9 @@ def _build_edges(me, crease, material_boundary):
         nrm = nrm.reshape(npoly, 3)
         lt = np.empty(npoly, dtype=np.int32)
         me.polygons.foreach_get("loop_total", lt)
-        nl = len(me.loops)
-        le = np.empty(nl, dtype=np.int32)
-        me.loops.foreach_get("edge_index", le)
         fol = np.repeat(np.arange(npoly, dtype=np.int64), lt)
+        ok = le >= 0
+        le, fol = le[ok], fol[ok]
         order = np.argsort(le, kind="stable")
         se, sf = le[order], fol[order]
         counts = np.bincount(le, minlength=ne)
@@ -138,6 +136,8 @@ def _build_edges(me, crease, material_boundary):
         # Come Freestyle: `crease` e' l'angolo tra le facce (piatto = 180 gradi),
         # quindi lo spigolo e' vivo se la deviazione tra le normali supera pi - crease.
         sharp = cosang < math.cos(math.pi - crease)
+        if soft:
+            sharp = np.zeros_like(sharp)   # modelli morbidi: solo contorni e bordi
         always[two[sharp]] = True
         if material_boundary:
             mi = np.zeros(npoly, dtype=np.int32)
@@ -175,12 +175,13 @@ def _entry(obj, me, s):
     e = _state["cache"].get(key)
     crease = float(s.crease_angle)
     mb = bool(s.use_material_boundary)
-    stale = (e is None or e["crease"] != crease or e["mb"] != mb
+    soft = bool(s.soft_outline_only) and meshutil.is_soft(me)
+    stale = (e is None or e["crease"] != crease or e["mb"] != mb or e.get("soft") != soft
              or obj.name_full in _state["dirty"] or me.name_full in _state["dirty"]
              or obj.original.name_full in _state["dirty"])
     if stale:
-        data = _build_edges(me, crease, mb)
-        e = {"data": data, "crease": crease, "mb": mb}
+        data = _build_edges(me, crease, mb, soft)
+        e = {"data": data, "crease": crease, "mb": mb, "soft": soft}
         _state["cache"][key] = e
     return e["data"]
 

@@ -65,6 +65,20 @@ class SketcherSettings(bpy.types.PropertyGroup):
         description="Angolo oltre il quale uno spigolo viene disegnato",
         subtype="ANGLE", default=1.8, min=0.0, max=3.14159,
     )
+    min_stroke_length: FloatProperty(
+        name="Lunghezza minima tratti",
+        description=("Elimina i tratti piu' corti di questa lunghezza (in pixel, riferiti a "
+                     "1920 px di larghezza). Toglie i frammenti dentro le superfici dei "
+                     "modelli molto dettagliati. Zero li lascia tutti"),
+        default=40.0, min=0.0, max=400.0,
+    )
+    soft_outline_only: BoolProperty(
+        name="Solo contorni sui modelli morbidi",
+        description=("Sui modelli molto dettagliati e a superfici lisce (divani, cuscini) "
+                     "disegna i contorni ma non gli spigoli nelle pieghe, che altrimenti "
+                     "spezzano le superfici con tratti corti"),
+        default=True,
+    )
     use_material_boundary: BoolProperty(
         name="Bordi tra materiali",
         description="Disegna una linea dove cambia il materiale originale",

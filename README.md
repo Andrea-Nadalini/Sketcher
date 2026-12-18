@@ -74,6 +74,14 @@ Scarica `sketcher-1.0.0.zip` dalla pagina delle [release](https://github.com/And
 - **Stabilità:** le facce tratteggiate si scelgono in base all'identità della faccia (oggetto e orientamento) e non alla sua posizione sullo schermo, quindi restano le stesse da un fotogramma all'altro. Le pennellate dello Sketch e il tratteggio ai bordi possono invece cambiare un poco, come in un disegno a mano animato.
 - **Tempi:** ogni fotogramma include due render rapidi e il calcolo di tratteggio o pennellate. Sulla scena di esempio sono circa 3 secondi in più per fotogramma, in proporzione alla complessità della scena.
 
+## Modelli molto dettagliati
+
+Divani, cuscini e altri modelli scansionati o importati da cataloghi hanno migliaia di facce, spesso con i vertici duplicati. Per non riempirli di linee che spezzano le superfici, Sketcher:
+
+- unisce i vertici nella stessa posizione prima di cercare i bordi (la mesh non viene modificata);
+- sui modelli a superficie liscia con più di 2000 facce disegna i contorni ma non gli spigoli nelle pieghe, e scarta i tratti interni più corti del doppio della soglia (*Solo contorni sui modelli morbidi*, acceso di default);
+- scarta in ogni modello i tratti più corti di *Lunghezza minima tratti* (40 px su 1920 di larghezza; zero li lascia tutti).
+
 ## Limiti noti
 
 - Blender 4.x non è supportato: il compositor è stato riscritto nella 5.0.

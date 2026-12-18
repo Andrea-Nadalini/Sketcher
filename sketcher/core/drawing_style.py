@@ -12,7 +12,7 @@ proprie) e carta con grana nel compositor.
 import bpy
 from mathutils import Vector
 
-from . import construction, hatch, paper
+from . import construction, hatch, meshutil, paper
 
 MAT_NAME = "Sketcher_Drawing_Override"
 WORLD_NAME = "Sketcher_Drawing_World"
@@ -175,8 +175,69 @@ def _distance_fade(ls, s):
     mod.blend = "MULTIPLY"
 
 
+SOFT_SUFFIX = "_Soft"
+SOFT_LENGTH_FACTOR = 2.0     # sui modelli morbidi la lunghezza minima dei tratti raddoppia
+_soft = {"coll": None}
+
+
+def soft_style(ls):
+    """Copia del linestyle per il lineset dei modelli morbidi: ha una propria
+    lunghezza minima dei tratti."""
+    name = ls.name + SOFT_SUFFIX
+    old = bpy.data.linestyles.get(name)
+    if old is not None:
+        bpy.data.linestyles.remove(old)
+    twin = ls.copy()
+    twin.name = name
+    return twin
+
+
+def prepare_soft(scene, s):
+    """Prepara la collezione dei modelli morbidi (vedi meshutil.is_soft)."""
+    _soft["coll"] = meshutil.rebuild_soft_collection(scene, s.soft_outline_only)
+
+
+def apply_min_length(fs, names, s, k):
+    """Scarta i tratti piu' corti della soglia: sono i frammenti che nascono
+    dentro le superfici dei modelli molto dettagliati (cuscini, tessuti)."""
+    for lineset in fs.linesets:
+        soft = lineset.name.endswith(SOFT_SUFFIX)
+        base = lineset.name[:-len(SOFT_SUFFIX)] if soft else lineset.name
+        if base not in names or lineset.linestyle is None:
+            continue
+        ls = lineset.linestyle
+        ls.use_length_min = s.min_stroke_length > 0.0
+        ls.length_min = s.min_stroke_length * k * (SOFT_LENGTH_FACTOR if soft else 1.0)
+
+
 def _lineset(fs, name, ls, *, crease=True, contour=False, border=True,
              silhouette=True, material_boundary=False):
+    """Crea il lineset. Se ci sono modelli morbidi e il lineset disegna gli
+    spigoli vivi, quelli sono esclusi da qui e hanno un lineset gemello con
+    solo contorni e bordi."""
+    coll = _soft["coll"]
+    if crease and coll is not None:
+        # Sui modelli morbidi niente spigoli nelle pieghe, e i tratti corti dei
+        # contorni interni (che spezzano cuscini e superfici) vengono scartati.
+        twin = _lineset_raw(fs, name + SOFT_SUFFIX, soft_style(ls), crease=False,
+                            contour=contour, border=border, silhouette=silhouette,
+                            material_boundary=material_boundary)
+        twin.select_by_collection = True
+        twin.collection = coll
+        twin.collection_negation = "INCLUSIVE"
+        lineset = _lineset_raw(fs, name, ls, crease=crease, contour=contour,
+                               border=border, silhouette=silhouette,
+                               material_boundary=material_boundary)
+        lineset.select_by_collection = True
+        lineset.collection = coll
+        lineset.collection_negation = "EXCLUSIVE"
+        return lineset
+    return _lineset_raw(fs, name, ls, crease=crease, contour=contour, border=border,
+                        silhouette=silhouette, material_boundary=material_boundary)
+
+
+def _lineset_raw(fs, name, ls, *, crease=True, contour=False, border=True,
+                 silhouette=True, material_boundary=False):
     lineset = fs.linesets.new(name)
     lineset.show_render = True
     lineset.select_by_visibility = True
@@ -207,9 +268,12 @@ def build_freestyle(scene, view_layer, s):
     fs.use_culling = False
     fs.crease_angle = s.crease_angle
 
+    own = OWN_LINESETS + tuple(n + SOFT_SUFFIX for n in OWN_LINESETS)
     for i in reversed(range(len(fs.linesets))):
-        if fs.linesets[i].name in OWN_LINESETS:
+        if fs.linesets[i].name in own:
+            meshutil.detach_collection(fs.linesets[i])
             fs.linesets.remove(fs.linesets[i])
+    prepare_soft(scene, s)
     for other in fs.linesets:
         other.show_render = False
 
@@ -292,6 +356,8 @@ def build_freestyle(scene, view_layer, s):
         ink_finish(ls, 11, bow_scale=260.0)
         ol = _lineset(fs, LS_OVER, ls, crease=False, border=False, silhouette=False)
         ol.select_external_contour = True
+
+    apply_min_length(fs, OWN_LINESETS, s, k)
 
 
 # ---------------------------------------------------------------------------

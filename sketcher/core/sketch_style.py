@@ -84,9 +84,13 @@ def build_freestyle(scene, view_layer, s):
     fs.use_culling = False
     fs.crease_angle = s.crease_angle
 
+    own = OWN_LINESETS + dr.OWN_LINESETS
+    own = own + tuple(n + dr.SOFT_SUFFIX for n in own)
     for i in reversed(range(len(fs.linesets))):
-        if fs.linesets[i].name in OWN_LINESETS + dr.OWN_LINESETS:
+        if fs.linesets[i].name in own:
+            dr.meshutil.detach_collection(fs.linesets[i])
             fs.linesets.remove(fs.linesets[i])
+    dr.prepare_soft(scene, s)
     for other in fs.linesets:
         other.show_render = False
 
@@ -121,6 +125,8 @@ def build_freestyle(scene, view_layer, s):
         _marker_finish(ls, s, k, seed=29, bow_scale=330.0, bow_mul=0.8)
         ol = dr._lineset(fs, LS_OUTLINE, ls, crease=False, border=False, silhouette=False)
         ol.select_external_contour = True
+
+    dr.apply_min_length(fs, OWN_LINESETS, s, k)
 
 
 # ---------------------------------------------------------------------------
