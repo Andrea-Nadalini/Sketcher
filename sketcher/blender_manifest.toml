@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "sketcher"
-version = "0.1.0"
+version = "0.2.0"
 name = "Sketcher"
 tagline = "Render e viewport in stile sketch architettonico: Sketch, Drawing, Render"
 maintainer = "Andrea Nadalini"

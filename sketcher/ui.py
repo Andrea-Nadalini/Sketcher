@@ -9,15 +9,67 @@ class SKETCHER_PT_main(bpy.types.Panel):
     bl_category = "Sketcher"
 
     def draw(self, context):
-        settings = context.scene.sketcher
+        s = context.scene.sketcher
         layout = self.layout
-        layout.prop(settings, "style", expand=True)
-        layout.label(text="Motore di rendering: in sviluppo", icon="INFO")
+        layout.prop(s, "style", expand=True)
+
+        row = layout.row(align=True)
+        row.scale_y = 1.3
+        row.operator("sketcher.apply", icon="BRUSH_DATA")
+        row.operator("sketcher.restore", icon="LOOP_BACK", text="")
+
+        if s.style != "RENDER":
+            layout.label(text="Stile in sviluppo", icon="INFO")
+
+
+class SKETCHER_PT_render(bpy.types.Panel):
+    bl_label = "Stile Render"
+    bl_idname = "SKETCHER_PT_render"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Sketcher"
+    bl_parent_id = "SKETCHER_PT_main"
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene.sketcher.style == "RENDER"
+
+    def draw(self, context):
+        s = context.scene.sketcher
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        layout.prop(s, "render_variant")
+        if s.render_variant == "CLAY":
+            layout.prop(s, "clay_color")
+            layout.prop(s, "background_color")
+
+        col = layout.column(heading="Linee")
+        col.prop(s, "line_thickness")
+        col.prop(s, "line_color")
+        col.prop(s, "crease_angle")
+        col.prop(s, "use_material_boundary")
+
+        col = layout.column(heading="Profondita'")
+        col.prop(s, "fade_with_distance")
+        sub = col.column()
+        sub.active = s.fade_with_distance
+        sub.prop(s, "fade_near")
+        sub.prop(s, "fade_far")
+        sub.prop(s, "fade_min_factor")
+
+        layout.label(text="Dopo aver cambiato i valori, premi di nuovo Applica", icon="INFO")
+
+
+classes = (SKETCHER_PT_main, SKETCHER_PT_render)
 
 
 def register():
-    bpy.utils.register_class(SKETCHER_PT_main)
+    for cls in classes:
+        bpy.utils.register_class(cls)
 
 
 def unregister():
-    bpy.utils.unregister_class(SKETCHER_PT_main)
+    for cls in reversed(classes):
+        bpy.utils.unregister_class(cls)
