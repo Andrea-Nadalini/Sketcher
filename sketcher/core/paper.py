@@ -35,7 +35,8 @@ def _upsample(small, h, w):
     return top * (1 - fy) + bot * fy
 
 
-def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3, 0.3, 0.3)):
+def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3, 0.3, 0.3),
+               fill=None, fill_color=(0.45, 0.45, 0.47)):
     """Crea (o ricrea) l'immagine di carta alla risoluzione del render."""
     w, h = _render_size(scene)
     rng = np.random.default_rng(11)
@@ -60,6 +61,12 @@ def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3
     # Verso i bordi la carta schiarisce fino al bianco.
     rgb = rgb + (1.0 - rgb) * edge[:, :, None]
     rgb = np.clip(rgb, 0.0, 1.0)
+
+    if fill is not None:
+        # Campitura a pennarello: moltiplica la carta verso il colore del
+        # pennarello dove c'e' inchiostro (la copertura e' gia' sommata).
+        c = np.array(fill_color, dtype=np.float32)[None, None, :]
+        rgb = rgb * (1.0 - fill[:, :, None] * (1.0 - c))
 
     if lines is not None:
         # Linee di costruzione: moltiplicano la carta verso il colore matita,

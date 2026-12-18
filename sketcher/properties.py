@@ -242,37 +242,43 @@ class SketcherSettings(bpy.types.PropertyGroup):
         default=True,
     )
     sk_fill_color: FloatVectorProperty(
-        name="Colore campitura", subtype="COLOR", size=3, min=0.0, max=1.0,
-        default=(0.38, 0.38, 0.40),
+        name="Colore pennarello", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.45, 0.45, 0.47),
     )
     sk_fill_strength: FloatProperty(
-        name="Intensita' campitura", default=0.8, min=0.0, max=1.0, precision=2,
+        name="Opacita' pennellata",
+        description="Opacita' di una singola pennellata. Dove due si sovrappongono "
+                    "il grigio si somma e diventa piu' scuro",
+        default=0.55, min=0.05, max=1.0, precision=2,
     )
     sk_fill_threshold: FloatProperty(
         name="Soglia ombra",
-        description="Sotto questa luminosita' compare la campitura grigia",
-        default=0.72, min=0.05, max=1.5, precision=2,
+        description="Sotto questa luminosita' una superficie e' considerata in ombra",
+        default=0.50, min=0.05, max=1.5, precision=2,
     )
-    sk_edge_jitter: FloatProperty(
-        name="Bordi irregolari",
-        description="Quanto il bordo della campitura segue una linea irregolare",
-        default=0.22, min=0.0, max=0.6, precision=2,
+    sk_marker_width: FloatProperty(
+        name="Larghezza pennellata",
+        description="Larghezza della punta, in frazione della larghezza dell'immagine. "
+                    "Nelle aree piccole si restringe da sola",
+        default=0.02, min=0.005, max=0.2, precision=3,
     )
-    sk_hatch: BoolProperty(
-        name="Tratteggio",
-        description="Tratti diagonali radi e spessi nelle ombre piu' scure",
-        default=True,
+    sk_marker_angle: FloatProperty(
+        name="Direzione", subtype="ANGLE",
+        description="Direzione di base delle pennellate. Aree diverse se ne "
+                    "discostano un po'",
+        default=1.5, min=-3.14159, max=3.14159,
     )
-    sk_hatch_density: FloatProperty(
-        name="Densita' tratteggio", description="Tratti per larghezza dell'immagine",
-        default=46.0, min=8.0, max=160.0, precision=0,
+    sk_marker_angle_var: FloatProperty(
+        name="Variazione angolo",
+        description="Quanto ogni pennellata si discosta dalla direzione dell'area "
+                    "(gradi). Maggiore: pennellate meno parallele",
+        default=3.5, min=0.0, max=30.0, precision=1,
     )
-    sk_hatch_angle: FloatProperty(
-        name="Angolo tratteggio", subtype="ANGLE",
-        default=0.95, min=-3.14159, max=3.14159,
-    )
-    sk_hatch_strength: FloatProperty(
-        name="Intensita' tratteggio", default=0.9, min=0.0, max=1.0, precision=2,
+    sk_marker_overspill: FloatProperty(
+        name="Oltre i bordi",
+        description="Quanto le pennellate escono dal bordo dell'ombra, "
+                    "in frazione della loro larghezza",
+        default=0.35, min=0.0, max=1.5, precision=2,
     )
     sk_gain: FloatProperty(
         name="Luminosita' scena",

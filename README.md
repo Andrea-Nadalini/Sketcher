@@ -88,7 +88,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 - [x] **Fase 0.** Struttura del repository, manifest, pannello con selettore di stile.
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
 - [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione diradate, incurvatura e raddoppio delle linee, tratteggio irregolare, carta con grana.
-- [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura grigia a bordo irregolare, tratteggio rado, render di esempio nel README.
+- [x] **Fase 3.** Stile Sketch: pennarello a punta piatta con spessore variabile, overshoot e ripasso del contorno, campitura minima a pennellate di pennarello ad alcol sulle sole ombre profonde, render di esempio nel README.
 - [ ] **Fase 4.** Anteprima in tempo reale nel viewport.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
 - [ ] **Fase 6.** Release 1.0 con zip installabile.
@@ -96,9 +96,9 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 ## Note sullo stile Sketch
 
 - **Linee:** pennarello a punta piatta, con lo spessore che cambia a seconda dell'inclinazione e lungo il tratto. Le linee superano gli angoli dei volumi (`Overshoot`), hanno tremolio e incurvatura, e il contorno esterno dei volumi è ripassato una seconda volta, spostato (`Ripasso`) e più spesso (`Contorno marcato`). I tratti più corti della `Soglia dettagli` vengono eliminati, per lasciare poche linee.
-- **Ombre:** campitura grigia con il bordo che segue una linea irregolare e con striature quasi verticali, più una seconda mano più scura nelle ombre profonde. Nelle ombre più scure si aggiunge un tratteggio diagonale rado.
+- **Ombre:** niente tratteggio. Solo le ombre più profonde (sotto lo sbalzo, nelle zone arretrate, le ombre portate) ricevono poche pennellate larghe di pennarello ad alcol, strette e quasi verticali. Ogni pennellata supera un po' il bordo dell'ombra, le direzioni variano di qualche grado e solo dove due pennellate si sovrappongono il grigio è più scuro. La forma delle ombre si ricava con un render rapido a bassa risoluzione all'applicazione dello stile. `Soglia ombra` regola quanto è profonda un'ombra per riceverle: dipende dall'illuminazione della scena.
 - **Limite:** i dettagli ripetuti (doghe, montanti) restano linee singole, non vengono semplificati a gruppi. Con molti elementi ravvicinati il disegno si infittisce.
-- **Alberi e persone:** non vengono ridotti a sagome o macchie: restano i volumi della scena, con contorno e campitura.
+- **Alberi e persone:** non vengono ridotti a sagome o macchie: restano i volumi della scena, con il solo contorno.
 
 ## Note sullo stile Drawing
 

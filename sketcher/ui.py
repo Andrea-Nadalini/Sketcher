@@ -163,21 +163,16 @@ class SKETCHER_PT_sketch(bpy.types.Panel):
         box.prop(s, "crease_angle")
 
         box = layout.box()
-        box.label(text="Campitura")
+        box.label(text="Campitura a pennarello")
         box.prop(s, "sk_fill_color")
         box.prop(s, "sk_fill_strength")
+        box.prop(s, "sk_marker_width")
+        box.prop(s, "sk_marker_angle")
+        box.prop(s, "sk_marker_angle_var")
+        box.prop(s, "sk_marker_overspill")
         box.prop(s, "sk_fill_threshold")
-        box.prop(s, "sk_edge_jitter")
         box.prop(s, "sk_gain")
         box.prop(s, "sk_ambient")
-
-        box = layout.box()
-        box.prop(s, "sk_hatch")
-        sub = box.column()
-        sub.active = s.sk_hatch
-        sub.prop(s, "sk_hatch_density")
-        sub.prop(s, "sk_hatch_angle")
-        sub.prop(s, "sk_hatch_strength")
 
         box = layout.box()
         box.label(text="Carta")
