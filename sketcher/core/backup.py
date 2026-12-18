@@ -20,6 +20,7 @@ SCENE_ATTRS = [
     ("view_settings", "gamma"),
     ("display_settings", "display_device"),
     ("render", "film_transparent"),
+    ("render", "engine"),
 ]
 
 
@@ -57,6 +58,9 @@ def save(scene, view_layer):
         ls.name: ls.show_render for ls in view_layer.freestyle_settings.linesets
     }
 
+    from . import paper
+    data["compositor"] = paper.compositor_state(scene)
+
     scene[BACKUP_KEY] = json.dumps(data)
 
 
@@ -87,6 +91,9 @@ def restore(scene, view_layer):
             linesets.remove(linesets[i])
     for ls in linesets:
         ls.show_render = original.get(ls.name, ls.show_render)
+
+    from . import paper
+    paper.restore_compositor(scene, data.get("compositor"))
 
     world_name = data.get("world")
     scene.world = bpy.data.worlds.get(world_name) if world_name else None

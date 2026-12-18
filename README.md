@@ -2,7 +2,7 @@
 
 Plugin per Blender che trasforma il viewport e i render in disegni architettonici: schizzo a pennarello, disegno a matita e china, render clay a linea pulita.
 
-> **Stato: in sviluppo (v0.2.0).** Lo stile **Render** è funzionante, in entrambe le varianti. **Sketch** e **Drawing** arrivano nelle fasi indicate nella roadmap.
+> **Stato: in sviluppo (v0.3.0).** Gli stili **Render** (due varianti) e **Drawing** sono funzionanti. **Sketch** arriva nelle fasi indicate nella roadmap.
 
 ## I tre stili
 
@@ -56,18 +56,27 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 1. Comprimi la cartella `sketcher/` in un file `.zip`.
 2. In Blender: *Edit → Preferences → Get Extensions → Install from Disk* e scegli lo zip.
 3. Attiva **Sketcher** e apri la tab *Sketcher* nella sidebar del viewport.
-4. Scegli *Render*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
+4. Scegli *Render* o *Drawing*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
 5. Premi `F12`: le linee di Freestyle compaiono solo nel render finale, non nel viewport.
 
 ## Roadmap
 
 - [x] **Fase 0.** Struttura del repository, manifest, pannello con selettore di stile.
 - [x] **Fase 1.** Stile Render: Freestyle pulito, materiale clay, sfondo piatto, spessore che diminuisce con la distanza.
-- [ ] **Fase 2.** Stile Drawing: doppio set di linee, linee di costruzione, tratteggio, carta.
+- [x] **Fase 2.** Stile Drawing: china e matita, linee di costruzione, tratteggio procedurale, carta con grana.
 - [ ] **Fase 3.** Stile Sketch: linee a mano libera, campiture di pennarello, vegetazione a sagome.
 - [ ] **Fase 4.** Anteprima in tempo reale nel viewport.
 - [ ] **Fase 5.** Parametri per stile, preset salvabili, render di immagini e animazioni.
 - [ ] **Fase 6.** Release 1.0 con zip installabile.
+
+## Note sullo stile Drawing
+
+- **Motore:** usa EEVEE (il tratteggio legge luci e ombre con il nodo Shader to RGB). Se la scena usa un altro motore, Sketcher passa a EEVEE e il ripristino rimette quello originale.
+- **Linee:** tre livelli di Freestyle. China (contorni, con una seconda passata che supera gli angoli), matita (dettagli, tratto doppio) e costruzione (spigoli prolungati). I valori in pixel sono riferiti a 1920 px di larghezza e scalati sulla risoluzione del render. Se cambi risoluzione, premi di nuovo *Applica*.
+- **Linee di costruzione:** su oggetti ricchi di dettagli (sedie, arredi) producono raggiere. Dal campo *Solo collezione* le si limita agli oggetti di una collezione, per esempio ai soli volumi dell'edificio.
+- **Tratteggio:** calcolato in coordinate di schermo, quindi in un'animazione resta fermo mentre la camera si muove.
+- **Carta:** immagine con grana e bordi chiari, generata alla risoluzione del render e moltiplicata nel compositor.
+- **Vetro e materiali:** il materiale di override rende opaco ogni oggetto, quindi i vetri non sono ancora trasparenti come nei riferimenti.
 
 ## Limiti noti
 

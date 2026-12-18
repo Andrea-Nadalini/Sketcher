@@ -75,6 +75,98 @@ class SketcherSettings(bpy.types.PropertyGroup):
         subtype="COLOR", size=3, min=0.0, max=1.0,
         default=(0.9, 0.92, 0.94),
     )
+    # --- Stile Drawing ----------------------------------------------------
+    ink_thickness: FloatProperty(
+        name="China", description="Spessore dei contorni a china (pixel)",
+        default=2.0, min=0.2, max=10.0, precision=2,
+    )
+    ink_color: FloatVectorProperty(
+        name="Colore china", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.03, 0.03, 0.035),
+    )
+    pencil_thickness: FloatProperty(
+        name="Matita", description="Spessore delle linee a matita (pixel)",
+        default=0.9, min=0.1, max=5.0, precision=2,
+    )
+    pencil_color: FloatVectorProperty(
+        name="Colore matita", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.16, 0.16, 0.17),
+    )
+    tremor: FloatProperty(
+        name="Tremolio", description="Imprecisione della mano, in pixel",
+        default=1.2, min=0.0, max=8.0, precision=2,
+    )
+    overshoot: FloatProperty(
+        name="Overshoot", description="Quanto la china supera gli angoli (pixel)",
+        default=7.0, min=0.0, max=60.0, precision=1,
+    )
+    use_construction: BoolProperty(
+        name="Linee di costruzione",
+        description="Prolunga gli spigoli oltre i vertici con una linea tenue",
+        default=True,
+    )
+    construction_length: FloatProperty(
+        name="Prolungamento", description="Lunghezza del prolungamento (pixel)",
+        default=30.0, min=0.0, max=400.0, precision=0,
+    )
+    construction_collection: PointerProperty(
+        name="Solo collezione",
+        description="Se impostata, le linee di costruzione partono solo dagli "
+                    "oggetti di questa collezione (utile per escludere arredi e "
+                    "vegetazione). Vuota: tutta la scena",
+        type=bpy.types.Collection,
+    )
+    construction_color: FloatVectorProperty(
+        name="Colore costruzione", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.3, 0.3, 0.32),
+    )
+    hatch_density: FloatProperty(
+        name="Densita'", description="Numero di tratti per larghezza dell'immagine",
+        default=110.0, min=10.0, max=400.0, precision=0,
+    )
+    hatch_angle: FloatProperty(
+        name="Angolo", description="Inclinazione del tratteggio",
+        subtype="ANGLE", default=0.7854, min=-3.14159, max=3.14159,
+    )
+    hatch_cross: BoolProperty(
+        name="Tratteggio incrociato",
+        description="Secondo tratteggio nelle ombre piu' scure",
+        default=True,
+    )
+    hatch_gain: FloatProperty(
+        name="Luminosita' scena",
+        description="Moltiplicatore della luce: alzalo se tutto e' tratteggiato, "
+                    "abbassalo se non compare nessun tratto",
+        default=1.0, min=0.05, max=20.0, precision=2,
+    )
+    hatch_threshold: FloatProperty(
+        name="Soglia ombra",
+        description="Sotto questa luminosita' compare il tratteggio",
+        default=0.7, min=0.05, max=1.5, precision=2,
+    )
+    hatch_strength: FloatProperty(
+        name="Intensita' matita", default=0.8, min=0.0, max=1.0,
+    )
+    hatch_wobble: FloatProperty(
+        name="Ondulazione", description="Irregolarita' dei tratti del tratteggio",
+        default=0.5, min=0.0, max=3.0, precision=2,
+    )
+    ambient: FloatProperty(
+        name="Luce ambiente", description="Intensita' del mondo: schiarisce le ombre",
+        default=0.5, min=0.0, max=5.0, precision=2,
+    )
+    paper_color: FloatVectorProperty(
+        name="Carta", subtype="COLOR", size=3, min=0.0, max=1.0,
+        default=(0.80, 0.80, 0.79),
+    )
+    paper_grain: FloatProperty(
+        name="Grana", default=0.12, min=0.0, max=0.6, precision=2,
+    )
+    paper_vignette: FloatProperty(
+        name="Bordi chiari", description="Quanto la carta schiarisce verso i bordi",
+        default=0.8, min=0.0, max=1.0, precision=2,
+    )
+
     is_applied: BoolProperty(default=False, options={"HIDDEN"})
 
 

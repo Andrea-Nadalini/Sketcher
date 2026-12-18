@@ -18,7 +18,7 @@ class SKETCHER_PT_main(bpy.types.Panel):
         row.operator("sketcher.apply", icon="BRUSH_DATA")
         row.operator("sketcher.restore", icon="LOOP_BACK", text="")
 
-        if s.style != "RENDER":
+        if s.style == "SKETCH":
             layout.label(text="Stile in sviluppo", icon="INFO")
 
 
@@ -62,7 +62,73 @@ class SKETCHER_PT_render(bpy.types.Panel):
         layout.label(text="Dopo aver cambiato i valori, premi di nuovo Applica", icon="INFO")
 
 
-classes = (SKETCHER_PT_main, SKETCHER_PT_render)
+class SKETCHER_PT_drawing(bpy.types.Panel):
+    bl_label = "Stile Drawing"
+    bl_idname = "SKETCHER_PT_drawing"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Sketcher"
+    bl_parent_id = "SKETCHER_PT_main"
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene.sketcher.style == "DRAWING"
+
+    def draw(self, context):
+        s = context.scene.sketcher
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        box = layout.box()
+        box.label(text="Linee")
+        box.prop(s, "ink_thickness")
+        box.prop(s, "ink_color")
+        box.prop(s, "pencil_thickness")
+        box.prop(s, "pencil_color")
+        box.prop(s, "tremor")
+        box.prop(s, "overshoot")
+        box.prop(s, "crease_angle")
+
+        box = layout.box()
+        box.prop(s, "use_construction")
+        sub = box.column()
+        sub.active = s.use_construction
+        sub.prop(s, "construction_length")
+        sub.prop(s, "construction_collection")
+        sub.prop(s, "construction_color")
+
+        box = layout.box()
+        box.label(text="Tratteggio")
+        box.prop(s, "hatch_density")
+        box.prop(s, "hatch_angle")
+        box.prop(s, "hatch_cross")
+        box.prop(s, "hatch_threshold")
+        box.prop(s, "hatch_gain")
+        box.prop(s, "hatch_strength")
+        box.prop(s, "hatch_wobble")
+        box.prop(s, "ambient")
+
+        box = layout.box()
+        box.label(text="Carta")
+        box.prop(s, "paper_color")
+        box.prop(s, "paper_grain")
+        box.prop(s, "paper_vignette")
+
+        box = layout.box()
+        box.prop(s, "fade_with_distance")
+        sub = box.column()
+        sub.active = s.fade_with_distance
+        sub.prop(s, "fade_near")
+        sub.prop(s, "fade_far")
+        sub.prop(s, "fade_min_factor")
+
+        layout.label(text="Dopo aver cambiato i valori, premi di nuovo Applica", icon="INFO")
+        layout.label(text="Usa EEVEE. Le linee e la carta si vedono con F12", icon="INFO")
+        layout.label(text="Se cambi la risoluzione, premi di nuovo Applica", icon="INFO")
+
+
+classes = (SKETCHER_PT_main, SKETCHER_PT_render, SKETCHER_PT_drawing)
 
 
 def register():
