@@ -43,33 +43,7 @@ class SKETCHER_OT_restore(bpy.types.Operator):
         return {"FINISHED"}
 
 
-class SKETCHER_OT_preview(bpy.types.Operator):
-    bl_idname = "sketcher.preview"
-    bl_label = "Anteprima viewport"
-    bl_description = ("Mostra nel viewport lo stile completo: tinte, ombre, carta, "
-                      "tratteggio e linee. Le linee seguono la vista in tempo reale; "
-                      "carta e tratteggio sono calcolati per la camera di scena e si "
-                      "riapplicano da soli dopo ogni modifica")
-    bl_options = {"REGISTER"}
-
-    @classmethod
-    def poll(cls, context):
-        return context.area is not None and context.area.type == "VIEW_3D"
-
-    def execute(self, context):
-        if preview.is_active():
-            preview.stop(context)
-            self.report({"INFO"}, "Anteprima spenta (lo stile resta applicato)")
-            return {"FINISHED"}
-        if context.scene.camera is None:
-            self.report({"ERROR"}, "Serve una camera di scena")
-            return {"CANCELLED"}
-        preview.start(context)
-        self.report({"INFO"}, "Anteprima accesa")
-        return {"FINISHED"}
-
-
-classes = (SKETCHER_OT_apply, SKETCHER_OT_restore, SKETCHER_OT_preview)
+classes = (SKETCHER_OT_apply, SKETCHER_OT_restore)
 
 
 def register():

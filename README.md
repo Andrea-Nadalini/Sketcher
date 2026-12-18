@@ -81,7 +81,7 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 2. In Blender: *Edit → Preferences → Get Extensions → Install from Disk* e scegli lo zip.
 3. Attiva **Sketcher** e apri la tab *Sketcher* nella sidebar del viewport.
 4. Scegli *Sketch*, *Drawing* o *Render*, regola i parametri e premi **Applica stile**. Il pulsante accanto ripristina le impostazioni originali della scena.
-5. Il viewport mostra subito lo stile completo (meglio in vista camera, `Numpad 0`): tinte, ombre, carta, tratteggio, pennellate e linee, che seguono la vista dal vivo. Cambiando parametri si aggiorna da sola. **Spegni anteprima** toglie la vista dal vivo.
+5. Il viewport mostra subito lo stile completo (meglio in vista camera, `Numpad 0`): tinte, ombre, carta, tratteggio, pennellate e linee, che seguono la vista dal vivo. Cambiando parametri si aggiorna da sola. **Ripristina** (il tasto accanto) toglie la vista dal vivo e rimette la scena com'era.
 6. Premi `F12` per il render finale, che usa Freestyle per le linee.
 
 ## Roadmap
@@ -113,12 +113,12 @@ La versione installabile non è ancora disponibile. Per provare lo stato attuale
 
 ## Note sull'anteprima viewport
 
-- **Cosa mostra:** tutto lo stile, come il render. *Applica stile* e *Anteprima viewport* applicano lo stile per intero (materiale, mondo, carta, tratteggio, pennellate, linee di costruzione) e portano il viewport in modalità Rendered con il compositor attivo. Sopra, le linee sono disegnate dalla GPU: spigoli vivi, bordi e contorni ricavati in Python dalle mesh, con gli stessi colori e spessori dello stile, perché Freestyle non lavora dal vivo.
+- **Cosa mostra:** tutto lo stile, come il render. *Applica stile* applica lo stile per intero (materiale, mondo, carta, tratteggio, pennellate, linee di costruzione) e portano il viewport in modalità Rendered con il compositor attivo. Sopra, le linee sono disegnate dalla GPU: spigoli vivi, bordi e contorni ricavati in Python dalle mesh, con gli stessi colori e spessori dello stile, perché Freestyle non lavora dal vivo.
 - **Differenze dal render:** nel viewport le linee sono più semplici (niente ripasso e niente sfumatura con la distanza). Nello Sketch sporgono e hanno un lieve cedimento, nel Drawing una sporgenza minima. Il render finale (`F12`) usa Freestyle.
 - **Vista camera:** carta, tratteggio, pennellate e linee di costruzione sono calcolati per la camera di scena, quindi si vedono allineati solo in vista camera (`Numpad 0`). In altre viste restano tinte, ombre e linee.
 - **Aggiornamento:** le linee seguono la vista in tempo reale. Se cambi parametri, camera o geometria, lo stile viene riapplicato da solo dopo circa un secondo di quiete: tratteggio e pennellate richiedono qualche secondo di calcolo. Serve una camera di scena.
 - **Occlusione:** le linee dietro le facce non si vedono. Sketcher scrive da sé la profondità delle mesh prima di disegnare le linee, perché il depth buffer del viewport non è affidabile con tutti i motori.
-- **Spegnere:** *Spegni anteprima* toglie le linee dal vivo e rimette shading, overlay e compositor del viewport com'erano. Lo stile resta applicato (così `F12` dà lo stesso risultato). *Ripristina* rimette anche la scena.
+- **Spegnere:** *Ripristina* toglie le linee dal vivo, rimette shading, overlay e compositor del viewport com'erano e riporta la scena allo stato originale.
 - **Scene pesanti:** gli spigoli si ricalcolano solo quando cambia la geometria. Sopra circa 2,5 milioni di spigoli le linee dal vivo non vengono più disegnate.
 
 ## Limiti noti

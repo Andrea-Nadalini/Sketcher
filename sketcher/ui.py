@@ -17,9 +17,6 @@ class SKETCHER_PT_main(bpy.types.Panel):
         row.scale_y = 1.3
         row.operator("sketcher.apply", icon="BRUSH_DATA")
         row.operator("sketcher.restore", icon="LOOP_BACK", text="")
-        layout.operator("sketcher.preview", icon="RESTRICT_VIEW_OFF" if s.preview_active else "RESTRICT_VIEW_ON",
-                        text="Spegni anteprima" if s.preview_active else "Anteprima viewport",
-                        depress=s.preview_active)
 
 
 
