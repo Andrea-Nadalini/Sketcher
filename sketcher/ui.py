@@ -1,17 +1,61 @@
 import bpy
 
 
-class SKETCHER_PT_main(bpy.types.Panel):
-    bl_label = "Sketcher"
-    bl_idname = "SKETCHER_PT_main"
+def _scene_props(context):
+    return context.scene.sketcher
+
+
+class _Base:
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Sketcher"
 
+
+class _Sub(_Base):
+    """Sezione di un pannello: si apre e si chiude, chiusa di default."""
+    bl_options = {"DEFAULT_CLOSED"}
+    style = None          # stile per cui la sezione compare (None: tutti)
+
+    @classmethod
+    def poll(cls, context):
+        return cls.style is None or _scene_props(context).style == cls.style
+
     def draw(self, context):
-        s = context.scene.sketcher
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+        self.draw_body(layout, _scene_props(context))
+
+
+def _props(layout, s, *names):
+    for name in names:
+        layout.prop(s, name)
+
+
+# ---------------------------------------------------------------------------
+# Pannello principale
+# ---------------------------------------------------------------------------
+
+class SKETCHER_PT_main(_Base, bpy.types.Panel):
+    bl_label = "Sketcher"
+    bl_idname = "SKETCHER_PT_main"
+
+    def draw(self, context):
+        s = _scene_props(context)
         layout = self.layout
         layout.prop(s, "style", expand=True)
+
+        # Stato: dice cosa sta succedendo senza obbligare a indovinarlo.
+        if context.scene.camera is None:
+            box = layout.box()
+            box.alert = True
+            box.label(text="Serve una camera di scena", icon="ERROR")
+        elif s.preview_active:
+            layout.label(text="Stile applicato, anteprima dal vivo", icon="CHECKMARK")
+        elif s.is_applied:
+            layout.label(text="Stile applicato", icon="CHECKMARK")
+        else:
+            layout.label(text="Stile non applicato", icon="DOT")
 
         row = layout.row(align=True)
         row.scale_y = 1.3
@@ -24,193 +68,192 @@ class SKETCHER_PT_main(bpy.types.Panel):
         row.operator("sketcher.preset_delete", icon="REMOVE", text="")
         row.operator("sketcher.reset_style", icon="FILE_REFRESH", text="")
 
+        if s.is_applied:
+            layout.label(text="Le modifiche si riapplicano da sole", icon="INFO")
 
 
+# ---------------------------------------------------------------------------
+# Render
+# ---------------------------------------------------------------------------
 
-class SKETCHER_PT_render(bpy.types.Panel):
+class SKETCHER_PT_render(_Base, bpy.types.Panel):
     bl_label = "Stile Render"
     bl_idname = "SKETCHER_PT_render"
-    bl_space_type = "VIEW_3D"
-    bl_region_type = "UI"
-    bl_category = "Sketcher"
     bl_parent_id = "SKETCHER_PT_main"
 
     @classmethod
     def poll(cls, context):
-        return context.scene.sketcher.style == "RENDER"
+        return _scene_props(context).style == "RENDER"
 
     def draw(self, context):
-        s = context.scene.sketcher
+        s = _scene_props(context)
         layout = self.layout
         layout.use_property_split = True
         layout.use_property_decorate = False
 
         layout.prop(s, "render_variant")
         if s.render_variant == "CLAY":
-            layout.prop(s, "clay_color")
-            layout.prop(s, "background_color")
-
+            _props(layout, s, "clay_color", "background_color")
         col = layout.column(heading="Linee")
-        col.prop(s, "line_thickness")
-        col.prop(s, "line_color")
-        col.prop(s, "crease_angle")
-        col.prop(s, "min_stroke_length")
-        col.prop(s, "soft_outline_only")
-        col.prop(s, "use_material_boundary")
-
-        col = layout.column(heading="Profondita'")
-        col.prop(s, "fade_with_distance")
-        sub = col.column()
-        sub.active = s.fade_with_distance
-        sub.prop(s, "fade_near")
-        sub.prop(s, "fade_far")
-        sub.prop(s, "fade_min_factor")
-
-        layout.label(text="Dopo aver cambiato i valori, premi di nuovo Applica", icon="INFO")
+        _props(col, s, "line_thickness", "line_color", "use_material_boundary")
 
 
-class SKETCHER_PT_drawing(bpy.types.Panel):
+# ---------------------------------------------------------------------------
+# Drawing
+# ---------------------------------------------------------------------------
+
+class SKETCHER_PT_drawing(_Base, bpy.types.Panel):
     bl_label = "Stile Drawing"
     bl_idname = "SKETCHER_PT_drawing"
-    bl_space_type = "VIEW_3D"
-    bl_region_type = "UI"
-    bl_category = "Sketcher"
     bl_parent_id = "SKETCHER_PT_main"
 
     @classmethod
     def poll(cls, context):
-        return context.scene.sketcher.style == "DRAWING"
+        return _scene_props(context).style == "DRAWING"
 
     def draw(self, context):
-        s = context.scene.sketcher
-        layout = self.layout
-        layout.use_property_split = True
-        layout.use_property_decorate = False
-
-        box = layout.box()
-        box.label(text="Linee")
-        box.prop(s, "ink_thickness")
-        box.prop(s, "ink_color")
-        box.prop(s, "pencil_thickness")
-        box.prop(s, "pencil_color")
-        box.prop(s, "tremor")
-        box.prop(s, "bow")
-        box.prop(s, "double_near")
-        box.prop(s, "overshoot")
-        box.prop(s, "double_stroke")
-        box.prop(s, "crease_angle")
-        box.prop(s, "min_stroke_length")
-        box.prop(s, "soft_outline_only")
-
-        box = layout.box()
-        box.prop(s, "use_construction")
-        sub = box.column()
-        sub.active = s.use_construction
-        sub.prop(s, "construction_length")
-        sub.prop(s, "construction_density")
-        sub.prop(s, "construction_min_length")
-        sub.prop(s, "construction_collection")
-        sub.prop(s, "construction_color")
-
-        box = layout.box()
-        box.label(text="Tratteggio")
-        box.prop(s, "hatch_density")
-        box.prop(s, "hatch_angle")
-        box.prop(s, "hatch_angle_var")
-        box.prop(s, "hatch_curve")
-        box.prop(s, "hatch_coverage")
-        box.prop(s, "hatch_seed")
-        box.prop(s, "hatch_cross")
-        box.prop(s, "hatch_threshold")
-        box.prop(s, "hatch_gain")
-        box.prop(s, "hatch_strength")
-        box.prop(s, "hatch_wobble")
-        box.prop(s, "ambient")
-
-        box = layout.box()
-        box.label(text="Carta")
-        box.prop(s, "paper_color")
-        box.prop(s, "paper_grain")
-        box.prop(s, "paper_vignette")
-
-        box = layout.box()
-        box.prop(s, "fade_with_distance")
-        sub = box.column()
-        sub.active = s.fade_with_distance
-        sub.prop(s, "fade_near")
-        sub.prop(s, "fade_far")
-        sub.prop(s, "fade_min_factor")
-
-        layout.label(text="Con lo stile applicato, i valori si riapplicano da soli", icon="INFO")
+        self.layout.label(text="China, matita e tratteggio per superficie")
 
 
-class SKETCHER_PT_sketch(bpy.types.Panel):
+class SKETCHER_PT_drawing_lines(_Sub, bpy.types.Panel):
+    bl_label = "Linee"
+    bl_idname = "SKETCHER_PT_drawing_lines"
+    bl_parent_id = "SKETCHER_PT_drawing"
+    style = "DRAWING"
+
+    def draw_body(self, layout, s):
+        _props(layout, s, "ink_thickness", "ink_color", "pencil_thickness", "pencil_color")
+        col = layout.column(heading="Mano libera")
+        _props(col, s, "bow", "tremor", "overshoot", "double_near", "double_stroke")
+
+
+class SKETCHER_PT_drawing_construction(_Sub, bpy.types.Panel):
+    bl_label = "Linee di costruzione"
+    bl_idname = "SKETCHER_PT_drawing_construction"
+    bl_parent_id = "SKETCHER_PT_drawing"
+    style = "DRAWING"
+
+    def draw_header(self, context):
+        self.layout.prop(_scene_props(context), "use_construction", text="")
+
+    def draw_body(self, layout, s):
+        layout.active = s.use_construction
+        _props(layout, s, "construction_length", "construction_density",
+               "construction_min_length", "construction_collection", "construction_color")
+
+
+class SKETCHER_PT_drawing_hatch(_Sub, bpy.types.Panel):
+    bl_label = "Tratteggio"
+    bl_idname = "SKETCHER_PT_drawing_hatch"
+    bl_parent_id = "SKETCHER_PT_drawing"
+    style = "DRAWING"
+
+    def draw_body(self, layout, s):
+        col = layout.column(heading="Quantità")
+        _props(col, s, "hatch_coverage", "hatch_density", "hatch_seed")
+        col = layout.column(heading="Direzione")
+        _props(col, s, "hatch_angle", "hatch_angle_var", "hatch_curve", "hatch_wobble")
+        col = layout.column(heading="Ombre")
+        _props(col, s, "ambient", "hatch_threshold", "hatch_gain", "hatch_strength", "hatch_cross")
+
+
+class SKETCHER_PT_drawing_paper(_Sub, bpy.types.Panel):
+    bl_label = "Carta"
+    bl_idname = "SKETCHER_PT_drawing_paper"
+    bl_parent_id = "SKETCHER_PT_drawing"
+    style = "DRAWING"
+
+    def draw_body(self, layout, s):
+        _props(layout, s, "paper_color", "paper_grain", "paper_vignette")
+
+
+# ---------------------------------------------------------------------------
+# Sketch
+# ---------------------------------------------------------------------------
+
+class SKETCHER_PT_sketch(_Base, bpy.types.Panel):
     bl_label = "Stile Sketch"
     bl_idname = "SKETCHER_PT_sketch"
-    bl_space_type = "VIEW_3D"
-    bl_region_type = "UI"
-    bl_category = "Sketcher"
     bl_parent_id = "SKETCHER_PT_main"
 
     @classmethod
     def poll(cls, context):
-        return context.scene.sketcher.style == "SKETCH"
+        return _scene_props(context).style == "SKETCH"
 
     def draw(self, context):
-        s = context.scene.sketcher
-        layout = self.layout
-        layout.use_property_split = True
-        layout.use_property_decorate = False
-
-        box = layout.box()
-        box.label(text="Pennarello")
-        box.prop(s, "sk_thickness")
-        box.prop(s, "sk_color")
-        box.prop(s, "sk_detail")
-        box.prop(s, "sk_tremor")
-        box.prop(s, "sk_bow")
-        box.prop(s, "sk_overshoot")
-        box.prop(s, "sk_repass")
-        box.prop(s, "sk_outline")
-        box.prop(s, "crease_angle")
-        box.prop(s, "min_stroke_length")
-        box.prop(s, "soft_outline_only")
-
-        box = layout.box()
-        box.label(text="Campitura a pennarello")
-        box.prop(s, "sk_fill_color")
-        box.prop(s, "sk_fill_strength")
-        box.prop(s, "sk_marker_width")
-        box.prop(s, "sk_marker_angle")
-        box.prop(s, "sk_marker_angle_var")
-        box.prop(s, "sk_marker_overspill")
-        box.prop(s, "sk_fill_threshold")
-        box.prop(s, "sk_gain")
-        box.prop(s, "sk_ambient")
-
-        box = layout.box()
-        box.label(text="Carta")
-        box.prop(s, "sk_paper_color")
-        box.prop(s, "sk_paper_grain")
-        box.prop(s, "sk_paper_vignette")
-
-        box = layout.box()
-        box.prop(s, "fade_with_distance")
-        sub = box.column()
-        sub.active = s.fade_with_distance
-        sub.prop(s, "fade_near")
-        sub.prop(s, "fade_far")
-        sub.prop(s, "fade_min_factor")
-
-        layout.label(text="Con lo stile applicato, i valori si riapplicano da soli", icon="INFO")
+        self.layout.label(text="Pennarello e campiture sulle ombre profonde")
 
 
-class SKETCHER_PT_output(bpy.types.Panel):
+class SKETCHER_PT_sketch_marker(_Sub, bpy.types.Panel):
+    bl_label = "Pennarello"
+    bl_idname = "SKETCHER_PT_sketch_marker"
+    bl_parent_id = "SKETCHER_PT_sketch"
+    style = "SKETCH"
+
+    def draw_body(self, layout, s):
+        _props(layout, s, "sk_thickness", "sk_color", "sk_detail")
+        col = layout.column(heading="Mano libera")
+        _props(col, s, "sk_bow", "sk_tremor", "sk_overshoot", "sk_repass", "sk_outline")
+
+
+class SKETCHER_PT_sketch_fill(_Sub, bpy.types.Panel):
+    bl_label = "Campitura a pennarello"
+    bl_idname = "SKETCHER_PT_sketch_fill"
+    bl_parent_id = "SKETCHER_PT_sketch"
+    style = "SKETCH"
+
+    def draw_body(self, layout, s):
+        _props(layout, s, "sk_fill_color", "sk_fill_strength")
+        col = layout.column(heading="Pennellate")
+        _props(col, s, "sk_marker_width", "sk_marker_angle", "sk_marker_angle_var",
+               "sk_marker_overspill")
+        col = layout.column(heading="Ombre")
+        _props(col, s, "sk_ambient", "sk_fill_threshold", "sk_gain")
+
+
+class SKETCHER_PT_sketch_paper(_Sub, bpy.types.Panel):
+    bl_label = "Carta"
+    bl_idname = "SKETCHER_PT_sketch_paper"
+    bl_parent_id = "SKETCHER_PT_sketch"
+    style = "SKETCH"
+
+    def draw_body(self, layout, s):
+        _props(layout, s, "sk_paper_color", "sk_paper_grain", "sk_paper_vignette")
+
+
+# ---------------------------------------------------------------------------
+# Comuni ai tre stili
+# ---------------------------------------------------------------------------
+
+class SKETCHER_PT_common(_Sub, bpy.types.Panel):
+    bl_label = "Spigoli e tratti"
+    bl_idname = "SKETCHER_PT_common"
+    bl_parent_id = "SKETCHER_PT_main"
+
+    def draw_body(self, layout, s):
+        _props(layout, s, "crease_angle", "min_stroke_length", "soft_outline_only")
+
+
+class SKETCHER_PT_distance(_Sub, bpy.types.Panel):
+    bl_label = "Spessore con la distanza"
+    bl_idname = "SKETCHER_PT_distance"
+    bl_parent_id = "SKETCHER_PT_main"
+
+    def draw_header(self, context):
+        self.layout.prop(_scene_props(context), "fade_with_distance", text="")
+
+    def draw_body(self, layout, s):
+        layout.active = s.fade_with_distance
+        _props(layout, s, "fade_near", "fade_far", "fade_min_factor")
+
+
+# ---------------------------------------------------------------------------
+# Render di immagini e animazioni
+# ---------------------------------------------------------------------------
+
+class SKETCHER_PT_output(_Base, bpy.types.Panel):
     bl_label = "Render"
     bl_idname = "SKETCHER_PT_output"
-    bl_space_type = "VIEW_3D"
-    bl_region_type = "UI"
-    bl_category = "Sketcher"
     bl_parent_id = "SKETCHER_PT_main"
 
     def draw(self, context):
@@ -233,8 +276,23 @@ class SKETCHER_PT_output(bpy.types.Panel):
             layout.label(text="L'animazione richiede un formato a immagini", icon="ERROR")
 
 
-classes = (SKETCHER_PT_main, SKETCHER_PT_render, SKETCHER_PT_drawing, SKETCHER_PT_sketch,
-           SKETCHER_PT_output)
+# L'ordine di registrazione e' l'ordine nel pannello.
+classes = (
+    SKETCHER_PT_main,
+    SKETCHER_PT_render,
+    SKETCHER_PT_drawing,
+    SKETCHER_PT_drawing_lines,
+    SKETCHER_PT_drawing_construction,
+    SKETCHER_PT_drawing_hatch,
+    SKETCHER_PT_drawing_paper,
+    SKETCHER_PT_sketch,
+    SKETCHER_PT_sketch_marker,
+    SKETCHER_PT_sketch_fill,
+    SKETCHER_PT_sketch_paper,
+    SKETCHER_PT_common,
+    SKETCHER_PT_distance,
+    SKETCHER_PT_output,
+)
 
 
 def register():
