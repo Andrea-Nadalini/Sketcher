@@ -13,7 +13,6 @@ Disegno a mano libera con pennarello a punta grossa e fineliner, con poche linee
 - Linee di spessore molto variabile, ripassate due o tre volte, che sfuggono oltre gli angoli.
 - Dettaglio minimo: le facciate restano quasi vuote, il materiale è appena accennato.
 - Ombre a tratteggio rapido e parallelo, oppure campiture piatte di pennarello grigio con bordi irregolari.
-- Alberi e persone ridotti a sagome o macchie.
 - Bianco e nero, con al massimo un accento di colore tenue.
 
 ![Esempio di stile Sketch](docs/images/example_sketch.png)
@@ -27,7 +26,7 @@ Matita e china, più curato e con più dettaglio.
 - Due gerarchie di linea: contorni in china, scuri e continui; dettagli in matita, sottili e grigi.
 - Linee di costruzione prospettica che prolungano gli spigoli oltre l'edificio.
 - Tratteggio a matita diviso per superficie: solo su alcune facce in ombra, ognuna con inclinazione, densità e curvatura proprie.
-- Doghe e fughe dei materiali rese con linee sottili.
+- Materiali resi con linee sottili.
 - Carta leggermente grigia, con grana e bordi che sfumano.
 
 ![Esempio di stile Drawing](docs/images/example_drawing.png)
@@ -40,7 +39,7 @@ Stile clay: tinte piatte e linee sottili e nette.
 
 - Linea sottile di spessore costante, con giunzioni chiuse, su contorni e spigoli vivi.
 - Due varianti: solo contorni su bianco, oppure superfici bianche o grigio chiaro con ombre morbide.
-- Nessuna texture. Vegetazione *low-poly*, arbusti come volumi semplici.
+- Nessuna texture.
 - Fedele alla geometria della scena.
 
 ![Esempio di stile Render](docs/images/example_render.png)
