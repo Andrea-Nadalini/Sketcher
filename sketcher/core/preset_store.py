@@ -42,6 +42,7 @@ BUILTIN = {
         "Marker leggero": {"sk_thickness": 1.9, "sk_tremor": 1.0, "sk_overshoot": 8.0,
                            "sk_bow": 1.6, "sk_fill_strength": 0.35,
                            "sk_repass": False, "sk_outline": False},
+        "Campitura tenue": {"sk_fill_strength": 0.1, "sk_marker_width": 0.05},
     },
 }
 

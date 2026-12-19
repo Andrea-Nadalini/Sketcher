@@ -59,8 +59,8 @@ class SKETCHER_PT_main(_Base, bpy.types.Panel):
 
         row = layout.row(align=True)
         row.scale_y = 1.3
-        row.operator("sketcher.apply", icon="BRUSH_DATA")
-        row.operator("sketcher.restore", icon="LOOP_BACK", text="")
+        row.operator("sketcher.apply", icon="BRUSH_DATA", text="Applica stile")
+        row.operator("sketcher.restore", icon="LOOP_BACK", text="Annulla")
 
         row = layout.row(align=True)
         row.prop(s, "preset", text="")
