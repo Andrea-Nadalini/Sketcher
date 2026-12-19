@@ -2,8 +2,6 @@
 
 Plugin per Blender che trasforma il viewport e i render in disegni architettonici: schizzo a pennarello, disegno a matita e china, render clay a linea pulita.
 
-> **Stato: versione 1.0.0.** I tre stili, **Sketch**, **Drawing** e **Render** (due varianti), con anteprima in tempo reale nel viewport, preset salvabili e render di immagini e animazioni. Si installa come estensione di Blender da file zip.
-
 ## I tre stili
 
 Si applicano in alternativa, dal pannello **Sketcher** nella sidebar del viewport (tasto `N`).
@@ -56,7 +54,7 @@ Stile clay: tinte piatte e linee sottili e nette.
 
 ## Installazione
 
-Scarica `sketcher-1.0.0.zip` dalla pagina delle [release](https://github.com/Andrea-Nadalini/Sketcher/releases).
+Scarica `sketcher-1.0.4.zip` dalla pagina delle [release](https://github.com/Andrea-Nadalini/Sketcher/releases).
 
 1. In Blender: *Edit → Preferences → Get Extensions →* menu a freccia in alto a destra *→ Install from Disk*, e scegli lo zip.
 2. Se compare l'avviso di accesso a Internet o ai file, è normale: l'estensione salva i tuoi preset e scrive i render dell'animazione su disco.
@@ -65,22 +63,6 @@ Scarica `sketcher-1.0.0.zip` dalla pagina delle [release](https://github.com/And
 5. Il viewport mostra subito lo stile completo (meglio in vista camera, `Numpad 0`): tinte, ombre, carta, tratteggio, pennellate e linee, che seguono la vista dal vivo. Cambiando parametri si aggiorna da sola. **Ripristina** (il tasto accanto) toglie la vista dal vivo e rimette la scena com'era.
 6. **Preset:** il menu sotto i pulsanti elenca i preset dello stile corrente (predefiniti e tuoi). Il `+` salva i parametri attuali con un nome, il `-` elimina un tuo preset, l'icona di aggiornamento riporta lo stile ai valori predefiniti.
 7. Nel pannello **Render**: *Render immagine* renderizza il fotogramma corrente, *Render animazione* l'intervallo di fotogrammi (vedi sotto). `F12` renderizza un'immagine, ma senza ricalcolare carta e tratteggio per il fotogramma corrente.
-
-## Note su preset e render
-
-- **Preset:** contengono solo i parametri dello stile a cui appartengono (Sketch: quelli `sk_*` e gli spigoli; Render: variante, colori e linee; Drawing: il resto). Caricandone uno, i parametri di quello stile tornano prima ai valori predefiniti e poi si applica il preset: il risultato non dipende da ciò che c'era prima. I tuoi preset sono file JSON nella cartella di configurazione di Blender, in `sketcher_presets/<stile>/`. I predefiniti, per ora: Render (*Clay*, *Clay, linee sottili*, *Linee su bianco*), Drawing (*Predefinito*, *Matita fine*, *China decisa*, *Solo linee*), Sketch (*Predefinito*, *Marker deciso*, *Marker leggero*).
-- **Render immagine:** ricalcola carta, tratteggio, pennellate e linee di costruzione per il fotogramma corrente e avvia il render.
-- **Render animazione:** tratteggio, pennellate e linee di costruzione dipendono dall'inquadratura, quindi vengono ricalcolati a ogni fotogramma. Per questo l'animazione si renderizza fotogramma per fotogramma, come sequenza di immagini, con le impostazioni di *Output* (cartella e formato; i formati video sono rifiutati: si monta il video dopo). Si può interrompere con `Esc` e i fotogrammi già esistenti vengono saltati se *Sovrascrivi* è spento. Durante l'animazione l'anteprima non si riapplica da sola.
-- **Stabilità:** le facce tratteggiate si scelgono in base all'identità della faccia (oggetto e orientamento) e non alla sua posizione sullo schermo, quindi restano le stesse da un fotogramma all'altro. Le pennellate dello Sketch e il tratteggio ai bordi possono invece cambiare un poco, come in un disegno a mano animato.
-- **Tempi:** ogni fotogramma include due render rapidi e il calcolo di tratteggio o pennellate. Sulla scena di esempio sono circa 3 secondi in più per fotogramma, in proporzione alla complessità della scena.
-
-## Modelli molto dettagliati
-
-Divani, cuscini e altri modelli scansionati o importati da cataloghi hanno migliaia di facce, spesso con i vertici duplicati. Per non riempirli di linee che spezzano le superfici, Sketcher:
-
-- unisce i vertici nella stessa posizione prima di cercare i bordi (la mesh non viene modificata);
-- sui modelli a superficie liscia con più di 2000 facce disegna i contorni ma non gli spigoli nelle pieghe, e scarta i tratti interni più corti del doppio della soglia (*Solo contorni sui modelli morbidi*, acceso di default);
-- scarta in ogni modello i tratti più corti di *Lunghezza minima tratti* (40 px su 1920 di larghezza; zero li lascia tutti).
 
 ## Limiti noti
 
