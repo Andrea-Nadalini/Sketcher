@@ -21,6 +21,7 @@ def _render_size(scene):
 
 def _upsample(small, h, w):
     """Ingrandisce un array 2D con interpolazione bilineare."""
+    small = small.astype(np.float32, copy=False)
     sh, sw = small.shape
     ys = np.linspace(0, sh - 1, h)
     xs = np.linspace(0, sw - 1, w)
@@ -35,13 +36,20 @@ def _upsample(small, h, w):
     return top * (1 - fy) + bot * fy
 
 
-def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3, 0.3, 0.3),
-               fill=None, fill_color=(0.45, 0.45, 0.47),
-               hatch=None, hatch_color=(0.25, 0.25, 0.27)):
-    """Crea (o ricrea) l'immagine di carta alla risoluzione del render."""
-    w, h = _render_size(scene)
-    rng = np.random.default_rng(11)
+_tex_cache = {}
+_base_cache = {}
 
+
+def _textures(w, h):
+    """Grana, fibre e distanza dai bordi: dipendono solo dalla risoluzione e si
+    ricalcolano soltanto quando questa cambia."""
+    key = (w, h)
+    cached = _tex_cache.get(key)
+    if cached is not None:
+        return cached
+    _tex_cache.clear()
+    _base_cache.clear()
+    rng = np.random.default_rng(11)
     fine = rng.normal(0.0, 1.0, (h, w)).astype(np.float32)
     # Fibre: rumore a media scala, leggermente allungato in orizzontale.
     mid = _upsample(rng.normal(0.0, 1.0, (max(2, h // 6), max(2, w // 10))), h, w)
@@ -49,19 +57,48 @@ def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3
     low = _upsample(rng.normal(0.0, 1.0, (max(2, h // 90), max(2, w // 90))), h, w)
 
     tex = 0.55 * fine + 0.35 * mid + 0.25 * low
-    tex = tex / max(1e-6, float(np.abs(tex).max()))
+    tex /= max(1e-6, float(np.abs(tex).max()))
 
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     # Distanza dal centro normalizzata: 0 al centro, ~1 negli angoli.
-    d = np.sqrt(((xx / w - 0.5) * 2.0) ** 2 + ((yy / h - 0.5) * 2.0) ** 2) / np.sqrt(2.0)
-    edge = np.clip((d - 0.45) / 0.55, 0.0, 1.0) ** 1.5 * vignette  # 0..1 verso i bordi
+    dy = ((np.arange(h, dtype=np.float32) / h - 0.5) * 2.0) ** 2
+    dx = ((np.arange(w, dtype=np.float32) / w - 0.5) * 2.0) ** 2
+    d = np.sqrt(dy[:, None] + dx[None, :]) / np.sqrt(2.0)
+    edge0 = np.clip((d - 0.45) / 0.55, 0.0, 1.0) ** 1.5
+    _tex_cache[key] = (fine, tex, edge0)
+    return _tex_cache[key]
 
+
+def _base_paper(w, h, tex, edge0, paper_color, grain, vignette):
+    """Carta con grana e bordi chiari, senza campiture. Si rifa' solo se
+    cambiano colore, grana, vignettatura o risoluzione."""
+    key = (w, h, tuple(float(c) for c in paper_color), float(grain), float(vignette))
+    rgb = _base_cache.get(key)
+    if rgb is not None:
+        return rgb
     base = np.array(paper_color, dtype=np.float32)
     lum = 1.0 - grain * 0.5 * (tex + 0.5)            # grana: scurisce a puntini
     rgb = base[None, None, :] * lum[:, :, None]
     # Verso i bordi la carta schiarisce fino al bianco.
-    rgb = rgb + (1.0 - rgb) * edge[:, :, None]
+    edge = (edge0 * vignette)[:, :, None]
+    rgb = rgb + (1.0 - rgb) * edge
     rgb = np.clip(rgb, 0.0, 1.0)
+    _base_cache.clear()
+    _base_cache[key] = rgb
+    return rgb
+
+
+def clear_cache():
+    _tex_cache.clear()
+    _base_cache.clear()
+
+
+def make_image(scene, paper_color, grain, vignette, lines=None, lines_color=(0.3, 0.3, 0.3),
+               fill=None, fill_color=(0.45, 0.45, 0.47),
+               hatch=None, hatch_color=(0.25, 0.25, 0.27)):
+    """Crea (o ricrea) l'immagine di carta alla risoluzione del render."""
+    w, h = _render_size(scene)
+    fine, tex, edge0 = _textures(w, h)
+    rgb = _base_paper(w, h, tex, edge0, paper_color, grain, vignette)
 
     if fill is not None:
         # Campitura a pennarello: moltiplica la carta verso il colore del

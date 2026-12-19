@@ -24,7 +24,7 @@ import gpu
 import numpy as np
 from gpu_extras.batch import batch_for_shader
 
-from . import meshutil, styles
+from . import marker, meshutil, paper, styles
 
 MAX_EDGES = 2_500_000
 SETTLE_SECONDS = 1.0
@@ -380,12 +380,34 @@ def _on_depsgraph(scene, depsgraph):
     _tag_redraw()
 
 
+def _render_cache_key(sc):
+    """Descrive cio' che determina i render rapidi di ombre e facce: se non e'
+    cambiato, cambiare un parametro del tratteggio o della carta non li rifa'."""
+    cam = sc.camera
+    cd = cam.data
+    lights = tuple(sorted(
+        (l.name, l.type, round(l.energy, 4), tuple(round(c, 4) for c in l.color),
+         round(getattr(l, "shadow_soft_size", 0.0), 4), round(getattr(l, "angle", 0.0), 4))
+        for l in bpy.data.lights if l.users))
+    hidden = tuple(sorted(o.name for o in sc.objects if o.hide_render))
+    r = sc.render
+    return (sc.name, sc.frame_current, _state["tick"],
+            tuple(round(x, 5) for row in cam.matrix_world for x in row),
+            cd.type, round(getattr(cd, "lens", 0.0), 4), round(getattr(cd, "ortho_scale", 0.0), 4),
+            round(cd.shift_x, 4), round(cd.shift_y, 4), cd.sensor_width,
+            r.resolution_x, r.resolution_y, r.resolution_percentage, lights, hidden)
+
+
 def _reapply(sc):
     wm = bpy.context.window_manager
     win = next((w for w in wm.windows if w.scene == sc), wm.windows[0])
     vl = sc.view_layers.get(_state["view_layer"]) or sc.view_layers[0]
-    with bpy.context.temp_override(window=win, scene=sc, view_layer=vl):
-        styles.apply_style(sc, vl, sc.sketcher)
+    marker.set_cache_key(_render_cache_key(sc))
+    try:
+        with bpy.context.temp_override(window=win, scene=sc, view_layer=vl):
+            styles.apply_style(sc, vl, sc.sketcher)
+    finally:
+        marker.set_cache_key(None)
     sig = _signature(sc)
     _state["applied_sig"] = sig
     _state["last_seen"] = sig
@@ -513,6 +535,8 @@ def stop(context):
                     sp.shading.use_compositor = saved["compositor"]
     _state["areas"].clear()
     _state["cache"].clear()
+    marker.clear_cache()
+    paper.clear_cache()
     scene.sketcher.preview_active = False
     _tag_redraw()
 

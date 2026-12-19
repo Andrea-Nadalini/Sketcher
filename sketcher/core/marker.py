@@ -22,6 +22,31 @@ import numpy as np
 
 MASK_MAT = "Sketcher_Sketch_Mask"
 
+# Cache dei render a bassa risoluzione. E' attiva solo quando chi chiama (la
+# riapplicazione automatica dell'anteprima) fornisce una chiave che descrive la
+# scena: camera, risoluzione, geometria, luci. Cambiare solo un parametro del
+# tratteggio o della carta non rifa' i render. Senza chiave non si memorizza nulla.
+_cache = {"key": None, "on": False, "data": {}}
+
+
+def set_cache_key(key):
+    """Abilita la cache per la chiave data; con None la sospende ma conserva i
+    render, che tornano validi se la prossima chiave e' uguale. Se la chiave
+    cambia, i render memorizzati non valgono piu'."""
+    if key is None:
+        _cache["on"] = False
+        return
+    if key != _cache["key"]:
+        _cache["data"].clear()
+    _cache["key"] = key
+    _cache["on"] = True
+
+
+def clear_cache():
+    _cache["key"] = None
+    _cache["on"] = False
+    _cache["data"].clear()
+
 
 # ---------------------------------------------------------------------------
 # Maschera delle ombre
@@ -61,7 +86,7 @@ def render_lowres(scene, view_layer, material, width=640):
     """Render rapido a bassa risoluzione con un materiale di override.
     Ritorna un array float (h, w, 4), riga 0 in alto. Sfondo trasparente, nessun
     filtro sui bordi, niente Freestyle/compositor. Le impostazioni toccate
-    vengono ripristinate."""
+    vengono ripristinate. L'array e' di sola lettura per chi lo riceve."""
     r = scene.render
     saved = {
         "override": view_layer.material_override,
@@ -129,10 +154,22 @@ def render_lowres(scene, view_layer, material, width=640):
     return px.reshape(h, w, 4)[::-1]
 
 
+def cached(name, make):
+    """Ritorna make() memorizzandolo sotto `name` se la cache e' attiva."""
+    if not _cache["on"]:
+        return make()
+    data = _cache["data"]
+    if name not in data:
+        data[name] = make()
+    return data[name]
+
+
 def render_shadow_mask(scene, view_layer, gain, threshold, width=640):
     """Array bool (h, w): True dove la superficie e' in ombra."""
-    px = render_lowres(scene, view_layer, _mask_material(gain, threshold), width)
-    return (px[:, :, 0] < 0.5) & (px[:, :, 3] > 0.5)
+    def make():
+        px = render_lowres(scene, view_layer, _mask_material(gain, threshold), width)
+        return (px[:, :, 0] < 0.5) & (px[:, :, 3] > 0.5)
+    return cached(("ombra", round(float(gain), 4), round(float(threshold), 4), width), make)
 
 
 # ---------------------------------------------------------------------------

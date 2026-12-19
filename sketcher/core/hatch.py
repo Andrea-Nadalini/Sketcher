@@ -18,6 +18,7 @@ import numpy as np
 from . import marker
 
 ID_MAT = "Sketcher_Drawing_FaceIDs"
+ID_NODE = "Sketcher_FaceIDs_v1"     # contrassegna il grafo gia' costruito
 
 
 def _id_material():
@@ -26,9 +27,12 @@ def _id_material():
         mat = bpy.data.materials.new(ID_MAT)
     mat.use_nodes = True
     nt = mat.node_tree
+    if ID_NODE in nt.nodes:        # il grafo non cambia: si costruisce una volta
+        return mat
     nt.nodes.clear()
     N, L = nt.nodes, nt.links
     out = N.new("ShaderNodeOutputMaterial")
+    out.name = ID_NODE
     emit = N.new("ShaderNodeEmission")
     L.new(emit.outputs["Emission"], out.inputs["Surface"])
 
@@ -187,7 +191,8 @@ def make_hatch(scene, view_layer, s, res_x, res_y):
     """Mappa 0..1 del tratteggio alla risoluzione finale."""
     rng = np.random.default_rng(int(s.hatch_seed))
 
-    ids = marker.render_lowres(scene, view_layer, _id_material())
+    ids = marker.cached(("facce", 640),
+                        lambda: marker.render_lowres(scene, view_layer, _id_material()))
     hm, wm = ids.shape[:2]
     shadow = marker.render_shadow_mask(scene, view_layer, s.hatch_gain, s.hatch_threshold)
     deep = marker.render_shadow_mask(scene, view_layer, s.hatch_gain, s.hatch_threshold * 0.7) \

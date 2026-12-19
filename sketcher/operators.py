@@ -2,7 +2,7 @@ import bpy
 
 import os
 
-from .core import backup, preset_store, preview, styles
+from .core import backup, marker, paper, preset_store, preview, styles
 
 
 class SKETCHER_OT_apply(bpy.types.Operator):
@@ -40,6 +40,8 @@ class SKETCHER_OT_restore(bpy.types.Operator):
         if preview.is_active():
             preview.stop(context)
         backup.restore(context.scene, context.view_layer)
+        marker.clear_cache()
+        paper.clear_cache()
         context.scene.sketcher.is_applied = False
         self.report({"INFO"}, "Scena ripristinata")
         return {"FINISHED"}
